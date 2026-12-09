@@ -1,0 +1,869 @@
+import base64
+import streamlit as st
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+
+st.set_page_config(
+    page_title="PastelSpec Lab — Linear Algebra Laptop Recommender",
+    page_icon="🌸",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# ==============================================================================
+# DEFAULT PASTEL PORTRAIT AVATARS (SVG BASE64)
+# ==============================================================================
+def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
+    svg = f"""
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="{bg_hex}"/>
+                <stop offset="100%" stop-color="{accent_hex}"/>
+            </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="100" fill="url(#g)"/>
+        <circle cx="100" cy="78" r="36" fill="#FFE5D9"/>
+        <path d="M64 74 C64 42, 136 42, 136 74 C132 56, 68 56, 64 74 Z" fill="{hair_hex}"/>
+        <circle cx="88" cy="78" r="3.5" fill="#334155"/>
+        <circle cx="112" cy="78" r="3.5" fill="#334155"/>
+        <path d="M92 91 Q100 98 108 91" stroke="#E07A5F" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M42 185 C46 138, 154 138, 158 185 Z" fill="{shirt_hex}"/>
+    </svg>
+    """.strip()
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("utf-8")
+    return f"data:image/svg+xml;base64,{b64}"
+
+DEFAULT_AVATARS = [
+    make_default_avatar("#E9D5FF", "#4C1D95", "#8B5CF6", "#FBCFE8"),
+    make_default_avatar("#CCFBF1", "#115E59", "#14B8A6", "#BAE6FD"),
+    make_default_avatar("#FFEDD5", "#9A3412", "#F97316", "#FDE68A")
+]
+
+# ==============================================================================
+# CUSTOM PASTEL AESTHETIC CSS
+# ==============================================================================
+st.markdown("""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+    .stApp {
+        background: linear-gradient(135deg, #FDF4F5 0%, #F5F3FF 50%, #F0FDF9 100%);
+        color: #334155;
+        font-family: 'DM Sans', sans-serif;
+    }
+    h1, h2, h3, h4 {
+        font-family: 'Outfit', sans-serif !important;
+        color: #1E293B !important;
+        letter-spacing: -0.02em;
+    }
+    p, label, .stMarkdown {
+        color: #475569;
+    }
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #EDE9FE 0%, #FCE7F3 100%);
+        border-right: 1px solid #DDD6FE;
+    }
+    [data-testid="stSidebar"] * {
+        color: #312E81 !important;
+    }
+    [data-testid="stSidebar"] .stButton > button {
+        width: 100%;
+        background: linear-gradient(135deg, #A78BFA 0%, #F472B6 100%);
+        color: #FFFFFF !important;
+        border: none;
+        border-radius: 14px;
+        padding: 0.78rem 1rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 0.92rem;
+        letter-spacing: 0.03em;
+        text-align: left;
+        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.28);
+        margin-bottom: 0.45rem;
+        transition: all 0.2s ease;
+    }
+    [data-testid="stSidebar"] .stButton > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(244, 114, 182, 0.35);
+    }
+    .stButton > button {
+        background-color: #FFFFFF;
+        color: #4C1D95;
+        border: 1.5px solid #DDD6FE;
+        border-radius: 12px;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        box-shadow: 0 3px 10px rgba(139, 92, 246, 0.08);
+        transition: all 0.2s ease;
+    }
+    .stButton > button:hover {
+        background-color: #F3E8FF;
+        border-color: #C084FC;
+        color: #581C87;
+        transform: translateY(-1px);
+    }
+    .pastel-hero {
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(10px);
+        border: 1.5px solid #E9D5FF;
+        box-shadow: 0 10px 28px rgba(139, 92, 246, 0.08);
+        padding: 1.6rem 1.9rem;
+        border-radius: 22px;
+        margin-bottom: 1.5rem;
+    }
+    .hero-pill {
+        display: inline-block;
+        background-color: #F3E8FF;
+        color: #7E22CE;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 0.55rem;
+    }
+    .hero-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 2.1rem;
+        font-weight: 800;
+        color: #1E293B;
+        margin: 0;
+        line-height: 1.15;
+    }
+    .hero-desc {
+        font-size: 0.96rem;
+        color: #64748B;
+        margin-top: 0.45rem;
+        margin-bottom: 0;
+    }
+    .member-card {
+        background: rgba(255, 255, 255, 0.88);
+        border: 1.5px solid #E2E8F0;
+        border-radius: 22px;
+        padding: 1.5rem 1.25rem;
+        text-align: center;
+        box-shadow: 0 10px 25px rgba(148, 163, 184, 0.12);
+        transition: transform 0.2s ease;
+        height: 100%;
+    }
+    .member-card:hover {
+        transform: translateY(-4px);
+    }
+    .member-photo {
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid #F3E8FF;
+        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.25);
+        margin-bottom: 0.9rem;
+    }
+    .member-badge {
+        display: inline-block;
+        padding: 3px 12px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 0.45rem;
+    }
+    .winner-pastel {
+        background: linear-gradient(135deg, #FFFFFF 0%, #FAF5FF 55%, #FDF2F8 100%);
+        border: 2px solid #D8B4FE;
+        box-shadow: 0 12px 30px rgba(168, 85, 247, 0.12);
+        border-radius: 22px;
+        padding: 1.5rem 1.7rem;
+        margin-bottom: 1.3rem;
+    }
+    .match-chip {
+        display: inline-block;
+        background: linear-gradient(135deg, #A855F7 0%, #EC4899 100%);
+        color: #FFFFFF;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 0.5rem;
+    }
+    .price-tag {
+        display: inline-block;
+        background-color: #CCFBF1;
+        color: #0F766E;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 700;
+        font-size: 1.05rem;
+        padding: 5px 14px;
+        border-radius: 12px;
+        border: 1px solid #99F6E4;
+    }
+    .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+    .spec-box {
+        background-color: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 0.7rem 0.9rem;
+    }
+    .spec-lbl {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #64748B;
+        text-transform: uppercase;
+    }
+    .spec-txt {
+        font-weight: 700;
+        font-size: 0.92rem;
+        color: #1E293B;
+        margin-top: 2px;
+    }
+    .soft-card {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1.5px solid #E2E8F0;
+        border-radius: 18px;
+        padding: 1.15rem 1.3rem;
+        box-shadow: 0 6px 18px rgba(148, 163, 184, 0.1);
+        margin-bottom: 1rem;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: #FFFFFF;
+        border: 1.5px solid #E9D5FF;
+        border-radius: 12px;
+        padding: 8px 16px;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        color: #581C87;
+    }
+    .stTabs [aria-selected="true"] {
+        background: linear-gradient(135deg, #9333EA 0%, #DB2777 100%) !important;
+        color: #FFFFFF !important;
+        border-color: transparent !important;
+    }
+    [data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1.5px solid #E9D5FF;
+        box-shadow: 0 6px 16px rgba(139, 92, 246, 0.08);
+        padding: 0.95rem 1.1rem;
+        border-radius: 16px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ==============================================================================
+# REAL MARKET LAPTOP DATASET (2026)
+# ==============================================================================
+def load_initial_laptops():
+    return pd.DataFrame([
+        {
+            "Model": "Axioo Hype 5 AMD X5-2", "OS": "Windows 11", "Price_IDR_M": 6.40,
+            "Processor": "AMD Ryzen 5 7430U", "GPU": "AMD Radeon Graphics",
+            "RAM": "16 GB DDR4", "Storage": "512 GB NVMe SSD",
+            "Display": '14.0" FHD IPS (1920 x 1080 px)', "Weight_Kg": 1.41,
+            "CPU": 6.8, "Graphics": 4.2, "Display_Score": 6.5, "Portability": 8.4,
+            "Battery": 7.0, "Memory": 7.6, "Build": 6.2, "Value": 9.6
+        },
+        {
+            "Model": "ASUS Vivobook Go 14 E1404FA", "OS": "Windows 11", "Price_IDR_M": 8.50,
+            "Processor": "AMD Ryzen 5 7520U", "GPU": "AMD Radeon 610M",
+            "RAM": "16 GB LPDDR5", "Storage": "512 GB NVMe SSD",
+            "Display": '14.0" FHD (1920 x 1080 px)', "Weight_Kg": 1.38,
+            "CPU": 6.5, "Graphics": 4.0, "Display_Score": 6.4, "Portability": 8.8,
+            "Battery": 7.8, "Memory": 7.8, "Build": 7.2, "Value": 9.0
+        },
+        {
+            "Model": "Lenovo IdeaPad Slim 3 14ABR8", "OS": "Windows 11", "Price_IDR_M": 10.49,
+            "Processor": "AMD Ryzen 7 5825U", "GPU": "AMD Radeon Graphics",
+            "RAM": "16 GB DDR4", "Storage": "512 GB NVMe SSD",
+            "Display": '14.0" FHD IPS 300 nits (1920 x 1080 px)', "Weight_Kg": 1.37,
+            "CPU": 7.6, "Graphics": 4.6, "Display_Score": 7.2, "Portability": 8.7,
+            "Battery": 7.9, "Memory": 7.8, "Build": 7.5, "Value": 8.8
+        },
+        {
+            "Model": "Acer Swift Go 14 OLED", "OS": "Windows 11", "Price_IDR_M": 13.99,
+            "Processor": "Intel Core Ultra 5 125H", "GPU": "Intel Arc Graphics",
+            "RAM": "16 GB LPDDR5X", "Storage": "512 GB Gen4 SSD",
+            "Display": '14.0" 2.8K OLED 90Hz (2880 x 1800 px)', "Weight_Kg": 1.32,
+            "CPU": 8.2, "Graphics": 6.2, "Display_Score": 9.4, "Portability": 9.0,
+            "Battery": 8.3, "Memory": 8.0, "Build": 8.2, "Value": 8.5
+        },
+        {
+            "Model": "Lenovo LOQ 15IAX9 RTX 3050", "OS": "Windows 11", "Price_IDR_M": 13.50,
+            "Processor": "Intel Core i5-12450HX", "GPU": "NVIDIA RTX 3050 6GB",
+            "RAM": "16 GB DDR5", "Storage": "512 GB Gen4 SSD",
+            "Display": '15.6" FHD IPS 144Hz 100% sRGB (1920 x 1080 px)', "Weight_Kg": 2.38,
+            "CPU": 8.4, "Graphics": 8.2, "Display_Score": 8.0, "Portability": 4.5,
+            "Battery": 5.2, "Memory": 8.2, "Build": 7.8, "Value": 8.7
+        },
+        {
+            "Model": "Apple MacBook Air 13 M2", "OS": "macOS", "Price_IDR_M": 14.99,
+            "Processor": "Apple M2 (8-Core CPU)", "GPU": "Apple 8-Core GPU",
+            "RAM": "16 GB Unified Memory", "Storage": "256 GB SSD",
+            "Display": '13.6" Liquid Retina IPS (2560 x 1664 px)', "Weight_Kg": 1.24,
+            "CPU": 8.3, "Graphics": 6.4, "Display_Score": 8.8, "Portability": 9.6,
+            "Battery": 9.6, "Memory": 7.2, "Build": 9.4, "Value": 8.0
+        },
+        {
+            "Model": "HP Victus 15 RTX 4050", "OS": "Windows 11", "Price_IDR_M": 16.50,
+            "Processor": "Intel Core i5-13420H", "GPU": "NVIDIA RTX 4050 6GB",
+            "RAM": "16 GB DDR4", "Storage": "512 GB Gen4 SSD",
+            "Display": '15.6" FHD IPS 144Hz (1920 x 1080 px)', "Weight_Kg": 2.29,
+            "CPU": 8.6, "Graphics": 8.9, "Display_Score": 7.6, "Portability": 4.8,
+            "Battery": 5.6, "Memory": 8.2, "Build": 7.6, "Value": 8.4
+        },
+        {
+            "Model": "ASUS Zenbook 14 OLED UX3405", "OS": "Windows 11", "Price_IDR_M": 19.49,
+            "Processor": "Intel Core Ultra 7 155H", "GPU": "Intel Arc Graphics",
+            "RAM": "16 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
+            "Display": '14.0" 3K Lumina OLED 120Hz (2880 x 1800 px)', "Weight_Kg": 1.20,
+            "CPU": 8.8, "Graphics": 6.8, "Display_Score": 9.7, "Portability": 9.5,
+            "Battery": 8.9, "Memory": 8.8, "Build": 9.2, "Value": 7.6
+        },
+        {
+            "Model": "Apple MacBook Air 13 M3", "OS": "macOS", "Price_IDR_M": 18.99,
+            "Processor": "Apple M3 (8-Core CPU)", "GPU": "Apple 10-Core GPU",
+            "RAM": "16 GB Unified Memory", "Storage": "512 GB SSD",
+            "Display": '13.6" Liquid Retina IPS (2560 x 1664 px)', "Weight_Kg": 1.24,
+            "CPU": 8.9, "Graphics": 7.0, "Display_Score": 8.9, "Portability": 9.6,
+            "Battery": 9.7, "Memory": 8.4, "Build": 9.5, "Value": 7.5
+        },
+        {
+            "Model": "ASUS ROG Zephyrus G14 OLED", "OS": "Windows 11", "Price_IDR_M": 28.99,
+            "Processor": "AMD Ryzen 9 8945HS", "GPU": "NVIDIA RTX 4060 8GB",
+            "RAM": "16 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
+            "Display": '14.0" 3K ROG Nebula OLED 120Hz (2880 x 1800 px)', "Weight_Kg": 1.50,
+            "CPU": 9.5, "Graphics": 9.4, "Display_Score": 9.8, "Portability": 8.5,
+            "Battery": 7.5, "Memory": 8.9, "Build": 9.6, "Value": 6.2
+        },
+        {
+            "Model": "Lenovo ThinkPad X1 Carbon Gen 12", "OS": "Windows 11", "Price_IDR_M": 32.19,
+            "Processor": "Intel Core Ultra 7 155U", "GPU": "Intel Graphics",
+            "RAM": "32 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
+            "Display": '14.0" WUXGA IPS Anti-Glare (1920 x 1200 px)', "Weight_Kg": 1.09,
+            "CPU": 8.7, "Graphics": 6.0, "Display_Score": 8.5, "Portability": 9.9,
+            "Battery": 9.1, "Memory": 9.6, "Build": 9.9, "Value": 5.5
+        },
+        {
+            "Model": "Apple MacBook Pro 14 M3 Pro", "OS": "macOS", "Price_IDR_M": 34.99,
+            "Processor": "Apple M3 Pro (11-Core CPU)", "GPU": "Apple 14-Core GPU",
+            "RAM": "18 GB Unified Memory", "Storage": "512 GB SSD",
+            "Display": '14.2" Liquid Retina XDR 120Hz (3024 x 1964 px)', "Weight_Kg": 1.61,
+            "CPU": 9.7, "Graphics": 8.8, "Display_Score": 9.9, "Portability": 8.2,
+            "Battery": 9.8, "Memory": 9.0, "Build": 9.8, "Value": 5.2
+        }
+    ])
+
+if "laptop_df" not in st.session_state or "Price_IDR_M" not in st.session_state.laptop_df.columns:
+    st.session_state.laptop_df = load_initial_laptops()
+
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "team"
+
+if "team_members" not in st.session_state or "Photo" not in st.session_state.team_members[0]:
+    st.session_state.team_members = [
+        {
+            "Name": "Member 01 (Team Leader)", "ID": "12345001",
+            "Role": "Vector Space Modeling (R⁸) & Cosine Similarity Engine",
+            "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#F3E8FF", "BadgeColor": "#7E22CE"
+        },
+        {
+            "Name": "Member 02", "ID": "12345002",
+            "Role": "Matrix Operations, Gaussian Elimination, Inverse & Eigenvalues",
+            "Photo": DEFAULT_AVATARS[1], "BadgeBg": "#CCFBF1", "BadgeColor": "#0F766E"
+        },
+        {
+            "Name": "Member 03", "ID": "12345003",
+            "Role": "Hardware Dataset Curation & Pastel UI/UX Visualization",
+            "Photo": DEFAULT_AVATARS[2], "BadgeBg": "#FFEDD5", "BadgeColor": "#C2410C"
+        }
+    ]
+
+if "q_vals" not in st.session_state or len(st.session_state.q_vals) != 8:
+    st.session_state.q_vals = [8.0, 6.0, 7.5, 8.5, 8.5, 8.0, 7.5, 8.5]
+
+FEATURE_COLS = ["CPU", "Graphics", "Display_Score", "Portability", "Battery", "Memory", "Build", "Value"]
+
+# ==============================================================================
+# SIDEBAR NAVIGATION
+# ==============================================================================
+with st.sidebar:
+    st.markdown("### 🌸 PastelSpec Lab")
+    st.caption("LINEAR ALGEBRA · 10 BIG IDEAS")
+    st.markdown("---")
+
+    if st.button("👥  TEAM PROFILES"):
+        st.session_state.active_page = "team"
+    if st.button("💻  LAPTOP RECOMMENDER"):
+        st.session_state.active_page = "recommender"
+    if st.button("🧮  10 BIG IDEAS LAB"):
+        st.session_state.active_page = "mathlab"
+
+    st.markdown("---")
+    st.markdown(f"**Catalog Size:** `{len(st.session_state.laptop_df)} Laptops`")
+    st.markdown("**Vector Space:** `R⁸ (8 Criteria)`")
+    st.markdown("**Engine:** `Cosine & Spectral PCA`")
+
+df = st.session_state.laptop_df
+
+# ==============================================================================
+# PAGE 1: TEAM PROFILES (3 MEMBERS WITH PHOTOS)
+# ==============================================================================
+if st.session_state.active_page == "team":
+    st.markdown("""
+    <div class="pastel-hero">
+        <div class="hero-pill">CHAPTER 01 // RESEARCH GROUP</div>
+        <h1 class="hero-title">Meet Our Team</h1>
+        <p class="hero-desc">Linear Algebra Final Project — Applying the 10 Big Ideas of Linear Algebra to an everyday Laptop Decision Support System.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    cols = st.columns(3)
+    for idx, member in enumerate(st.session_state.team_members):
+        with cols[idx]:
+            st.markdown(f"""
+            <div class="member-card">
+                <img src="{member['Photo']}" class="member-photo" alt="{member['Name']}"/>
+                <div>
+                    <span class="member-badge" style="background:{member['BadgeBg']}; color:{member['BadgeColor']};">
+                        MEMBER 0{idx+1}
+                    </span>
+                </div>
+                <h3 style="margin:0.2rem 0 0.15rem 0; font-size:1.25rem;">{member['Name']}</h3>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#64748B; margin-bottom:0.8rem;">
+                    Student ID · {member['ID']}
+                </div>
+                <div style="border-top:1px dashed #CBD5E1; padding-top:0.7rem; font-size:0.9rem; color:#475569;">
+                    {member['Role']}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+    st.markdown("### ✏️ Customize Team Profiles & Upload Photos")
+    with st.form("edit_team_form"):
+        updated_members = []
+        for idx, member in enumerate(st.session_state.team_members):
+            st.markdown(f"**Member 0{idx+1}**")
+            c1, c2, c3, c4 = st.columns([1.3, 0.9, 1.8, 1.3])
+            with c1:
+                nama = st.text_input("Full Name", value=member["Name"], key=f"nama_{idx}")
+            with c2:
+                nim = st.text_input("Student ID", value=member["ID"], key=f"nim_{idx}")
+            with c3:
+                peran = st.text_input("Project Contribution", value=member["Role"], key=f"peran_{idx}")
+            with c4:
+                uploaded_photo = st.file_uploader("Upload Photo", type=["png", "jpg", "jpeg", "webp"], key=f"photo_{idx}")
+
+            photo_uri = member["Photo"]
+            if uploaded_photo is not None:
+                raw_bytes = uploaded_photo.getvalue()
+                mime = uploaded_photo.type or "image/png"
+                b64_img = base64.b64encode(raw_bytes).decode("utf-8")
+                photo_uri = f"data:{mime};base64,{b64_img}"
+
+            updated_members.append({
+                "Name": nama, "ID": nim, "Role": peran, "Photo": photo_uri,
+                "BadgeBg": member["BadgeBg"], "BadgeColor": member["BadgeColor"]
+            })
+
+        if st.form_submit_button("Save Team Profiles"):
+            st.session_state.team_members = updated_members
+            st.success("Team profiles and photos have been updated!")
+            st.rerun()
+
+# ==============================================================================
+# PAGE 2: LAPTOP RECOMMENDER
+# ==============================================================================
+elif st.session_state.active_page == "recommender":
+    st.markdown("""
+    <div class="pastel-hero">
+        <div class="hero-pill">CHAPTER 02 // SMART HARDWARE MATCHER</div>
+        <h1 class="hero-title">Laptop Recommendation System</h1>
+        <p class="hero-desc">Set your maximum budget in IDR and answer 8 simple lifestyle questions. Our vector engine calculates the closest cosine angle match from real market laptops.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("**✨ Quick Lifestyle Presets:**")
+    p1, p2, p3, p4, p5 = st.columns(5)
+    if p1.button("🎓 College & Office"):
+        st.session_state.q_vals = [7.0, 4.0, 7.0, 9.0, 9.0, 7.5, 7.5, 9.5]
+        st.rerun()
+    if p2.button("👩‍💻 Coding & Data"):
+        st.session_state.q_vals = [9.0, 5.5, 8.0, 8.5, 8.5, 9.5, 8.5, 7.5]
+        st.rerun()
+    if p3.button("🎨 Design & Editing"):
+        st.session_state.q_vals = [8.5, 8.5, 10.0, 7.5, 7.5, 9.0, 8.5, 7.0]
+        st.rerun()
+    if p4.button("🎮 3D Gaming"):
+        st.session_state.q_vals = [9.5, 10.0, 8.5, 4.0, 4.5, 9.0, 8.0, 8.0]
+        st.rerun()
+    if p5.button("✈️ Ultralight Travel"):
+        st.session_state.q_vals = [7.5, 4.5, 8.5, 10.0, 9.8, 8.0, 9.5, 6.5]
+        st.rerun()
+
+    st.markdown("---")
+
+    f1, f2 = st.columns([2, 1])
+    with f1:
+        max_budget = st.slider(
+            "💰 Maximum Budget (in Million IDR):",
+            min_value=6.0, max_value=40.0, value=35.0, step=0.5, format="Rp %.1f Million"
+        )
+    with f2:
+        os_filter = st.selectbox("🖥️ Operating System:", ["All OS", "Windows 11", "macOS"])
+
+    st.subheader("01 · Rate Your 8 Daily Priorities (Scale 1 – 10)")
+    q_col1, q_col2 = st.columns(2)
+    questions_en = [
+        "Q1 · Heavy multitasking & fast processor speed",
+        "Q2 · Dedicated graphics for 3D gaming or video rendering",
+        "Q3 · Sharp display resolution & color accuracy (OLED / Retina)",
+        "Q4 · Lightweight portability for commuting & campus life",
+        "Q5 · All-day battery endurance without carrying a charger",
+        "Q6 · Spacious RAM (16GB+) & fast SSD storage capacity",
+        "Q7 · Premium build durability for long-term daily use",
+        "Q8 · Price-to-performance efficiency (best specs per Rupiah)"
+    ]
+
+    new_q = []
+    for i, q_text in enumerate(questions_en):
+        target_col = q_col1 if i < 4 else q_col2
+        with target_col:
+            val = st.slider(q_text, 1.0, 10.0, float(st.session_state.q_vals[i]), 0.5, key=f"slider_q_{i}")
+            new_q.append(val)
+    st.session_state.q_vals = new_q
+
+    filtered_df = df[df["Price_IDR_M"] <= max_budget].copy()
+    if os_filter != "All OS":
+        filtered_df = filtered_df[filtered_df["OS"] == os_filter].copy()
+
+    st.markdown("---")
+    st.subheader("02 · Your Best Matched Laptops")
+
+    if len(filtered_df) == 0:
+        st.warning("No laptops match your current budget and OS filter. Try increasing the budget slider above.")
+    else:
+        u = np.array(st.session_state.q_vals, dtype=float)
+        u_unit = u / np.linalg.norm(u)
+        A = filtered_df[FEATURE_COLS].to_numpy(dtype=float)
+        A_unit = A / np.linalg.norm(A, axis=1, keepdims=True)
+        scores = A_unit @ u_unit
+        angles = np.degrees(np.arccos(np.clip(scores, -1.0, 1.0)))
+
+        filtered_df["Cosine_Score"] = np.round(scores, 4)
+        filtered_df["Angle_Deg"] = np.round(angles, 2)
+        filtered_df["Match_%"] = np.round(scores * 100, 1)
+        ranked_df = filtered_df.sort_values(by="Match_%", ascending=False).reset_index(drop=True)
+
+        top = ranked_df.iloc[0]
+        st.markdown(f"""
+        <div class="winner-pastel">
+            <div class="match-chip">🏆 BEST MATCH #01 · {top['Match_%']}% COMPATIBILITY (θ = {top['Angle_Deg']}°)</div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:0.3rem;">
+                <h2 style="margin:0; font-size:1.75rem;">{top['Model']}</h2>
+                <span class="price-tag">Rp {top['Price_IDR_M']:.2f} Million</span>
+            </div>
+            <p style="margin:0.5rem 0 0 0; color:#475569; font-size:0.95rem;">
+                <b>Processor:</b> {top['Processor']}  •  <b>Graphics:</b> {top['GPU']}  •  <b>OS:</b> {top['OS']}
+            </p>
+            <div class="spec-grid">
+                <div class="spec-box">
+                    <div class="spec-lbl">MEMORY (RAM)</div>
+                    <div class="spec-txt">{top['RAM']}</div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-lbl">STORAGE CAPACITY</div>
+                    <div class="spec-txt">{top['Storage']}</div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-lbl">SCREEN SIZE & RESOLUTION</div>
+                    <div class="spec-txt">{top['Display']}</div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-lbl">DEVICE WEIGHT</div>
+                    <div class="spec-txt">{top['Weight_Kg']} kg</div>
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if len(ranked_df) > 1:
+            r_cols = st.columns(min(2, len(ranked_df) - 1))
+            for idx_r in range(min(2, len(ranked_df) - 1)):
+                item = ranked_df.iloc[idx_r + 1]
+                with r_cols[idx_r]:
+                    st.markdown(f"""
+                    <div class="soft-card">
+                        <div style="font-family:'JetBrains Mono',monospace; font-size:0.76rem; font-weight:700; color:#9333EA;">
+                            RUNNER-UP #0{idx_r+2} · {item['Match_%']}% MATCH (θ = {item['Angle_Deg']}°)
+                        </div>
+                        <h4 style="margin:0.25rem 0;">{item['Model']} — Rp {item['Price_IDR_M']:.2f}M</h4>
+                        <div style="font-size:0.85rem; color:#64748B; margin-bottom:0.6rem;">{item['Processor']} · {item['GPU']}</div>
+                        <div style="font-size:0.84rem; background:#F8FAFC; padding:0.6rem 0.75rem; border-radius:10px; border:1px solid #E2E8F0;">
+                            <b>RAM:</b> {item['RAM']}  |  <b>Storage:</b> {item['Storage']}<br>
+                            <b>Display:</b> {item['Display']}  |  <b>Weight:</b> {item['Weight_Kg']} kg
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+        st.markdown("**📊 Full Ranked Catalog Within Your Budget:**")
+        display_df = ranked_df[[
+            "Model", "Price_IDR_M", "RAM", "Storage", "Display", "Weight_Kg", "OS", "Match_%", "Angle_Deg"
+        ]].rename(columns={
+            "Price_IDR_M": "Price (Million IDR)",
+            "Weight_Kg": "Weight (kg)",
+            "Match_%": "Match (%)",
+            "Angle_Deg": "Angle θ (°)"
+        })
+        st.dataframe(display_df, use_container_width=True)
+
+    with st.expander("➕ Add a New Laptop Candidate to the Matrix"):
+        with st.form("add_laptop_form", clear_on_submit=True):
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                m_nama = st.text_input("Laptop Model Name", placeholder="e.g., ASUS TUF Gaming A15")
+                m_harga = st.number_input("Price (Million IDR)", 3.0, 80.0, 14.5, 0.1)
+                m_os = st.selectbox("Operating System", ["Windows 11", "macOS"])
+            with c2:
+                m_cpu_txt = st.text_input("Processor", placeholder="e.g., AMD Ryzen 7 7735HS")
+                m_gpu_txt = st.text_input("Graphics (GPU)", placeholder="e.g., NVIDIA RTX 4050 6GB")
+                m_berat = st.number_input("Weight (kg)", 0.8, 4.0, 1.5, 0.05)
+            with c3:
+                m_ram = st.text_input("RAM Capacity", placeholder="e.g., 16 GB DDR5")
+                m_ssd = st.text_input("Storage", placeholder="e.g., 512 GB NVMe SSD")
+                m_layar = st.text_input("Screen Size & Resolution", placeholder='e.g., 15.6" FHD (1920 x 1080 px)')
+
+            st.write("**Dimension Scores (1 – 10) for Linear Algebra Computation:**")
+            s_cols = st.columns(4)
+            s_vals = []
+            for idx_s, label_s in enumerate(["CPU", "Graphics", "Display", "Portability", "Battery", "Memory", "Build", "Value"]):
+                with s_cols[idx_s % 4]:
+                    s_vals.append(st.number_input(label_s, 1.0, 10.0, 7.5, 0.5, key=f"new_s_{idx_s}"))
+
+            if st.form_submit_button("Add Laptop to Matrix"):
+                if m_nama.strip():
+                    new_row = pd.DataFrame([{
+                        "Model": m_nama.strip(), "OS": m_os, "Price_IDR_M": m_harga,
+                        "Processor": m_cpu_txt or "Standard Processor", "GPU": m_gpu_txt or "Integrated Graphics",
+                        "RAM": m_ram or "16 GB RAM", "Storage": m_ssd or "512 GB SSD",
+                        "Display": m_layar or '14.0" FHD (1920 x 1080 px)', "Weight_Kg": m_berat,
+                        "CPU": s_vals[0], "Graphics": s_vals[1], "Display_Score": s_vals[2], "Portability": s_vals[3],
+                        "Battery": s_vals[4], "Memory": s_vals[5], "Build": s_vals[6], "Value": s_vals[7]
+                    }])
+                    st.session_state.laptop_df = pd.concat([st.session_state.laptop_df, new_row], ignore_index=True)
+                    st.success(f"**{m_nama}** has been added to the catalog matrix!")
+                    st.rerun()
+                else:
+                    st.error("Laptop model name is required.")
+
+# ==============================================================================
+# PAGE 3: 10 BIG IDEAS OF LINEAR ALGEBRA LABORATORY
+# ==============================================================================
+elif st.session_state.active_page == "mathlab":
+    st.markdown("""
+    <div class="pastel-hero">
+        <div class="hero-pill">CHAPTER 03 // MATHEMATICAL ENGINE</div>
+        <h1 class="hero-title">10 Big Ideas of Linear Algebra Lab</h1>
+        <p class="hero-desc">Live mathematical verification computed directly from your preference vector (u ∈ R⁸) and the laptop specification matrix (A).</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    u = np.array(st.session_state.q_vals, dtype=float)
+    u_norm = np.linalg.norm(u)
+    u_unit = u / u_norm
+
+    A = df[FEATURE_COLS].to_numpy(dtype=float)
+    A_unit = A / np.linalg.norm(A, axis=1, keepdims=True)
+    scores = A_unit @ u_unit
+
+    tab_a, tab_b, tab_c = st.tabs([
+        "01–03 · Vectors, Dot Product & Span",
+        "04–09 · Matrices, Det, Elimination, Inverse & Rank",
+        "10 · Eigenvalues & Eigenvectors (PCA)"
+    ])
+
+    with tab_a:
+        st.subheader("1. Vectors & 2. Dot Product")
+        pilih_lpt = st.selectbox("Select a laptop to inspect its vector angle against your user vector:", df["Model"])
+        row_v = df[df["Model"] == pilih_lpt].iloc[0]
+        v = row_v[FEATURE_COLS].to_numpy(dtype=float)
+        v_norm = np.linalg.norm(v)
+        dot_uv = float(np.dot(u, v))
+        cos_t = dot_uv / (u_norm * v_norm)
+        theta = np.degrees(np.arccos(np.clip(cos_t, -1.0, 1.0)))
+
+        c_left, c_right = st.columns([1, 1.2])
+        with c_left:
+            st.latex(rf"\mathbf{{u}} = {np.round(u, 1).tolist()} \quad (\|\mathbf{{u}}\| = {u_norm:.3f})")
+            st.latex(rf"\mathbf{{v}} = {np.round(v, 1).tolist()} \quad (\|\mathbf{{v}}\| = {v_norm:.3f})")
+            st.latex(rf"\mathbf{{u}} \cdot \mathbf{{v}} = \sum_{{i=1}}^{{8}} u_i v_i = {dot_uv:.2f}")
+            st.latex(rf"\cos\theta = \frac{{\mathbf{{u}} \cdot \mathbf{{v}}}}{{\|\mathbf{{u}}\|\|\mathbf{{v}}\|}} = {cos_t:.4f} \implies \theta = {theta:.2f}^\circ")
+            st.markdown(f"""
+            <div class="soft-card">
+                <b>Selected Hardware Specs:</b><br>
+                RAM: {row_v['RAM']} • Storage: {row_v['Storage']}<br>
+                Display: {row_v['Display']}
+            </div>
+            """, unsafe_allow_html=True)
+
+        with c_right:
+            fig3d = go.Figure()
+            fig3d.add_trace(go.Scatter3d(
+                x=[0, u[0]], y=[0, u[1]], z=[0, u[3]],
+                mode="lines+markers+text", name="User Vector (u)",
+                text=["", "User (u)"], line=dict(color="#EC4899", width=8),
+                marker=dict(size=5, color="#EC4899")
+            ))
+            fig3d.add_trace(go.Scatter3d(
+                x=[0, v[0]], y=[0, v[1]], z=[0, v[3]],
+                mode="lines+markers+text", name=pilih_lpt,
+                text=["", pilih_lpt], line=dict(color="#8B5CF6", width=8),
+                marker=dict(size=5, color="#8B5CF6")
+            ))
+            fig3d.update_layout(
+                title="3D Vector Projection (CPU, Graphics, Portability)",
+                paper_bgcolor="#FFFFFF",
+                font=dict(family="DM Sans", color="#1E293B"),
+                scene=dict(
+                    bgcolor="#F8FAFC",
+                    xaxis_title="CPU", yaxis_title="Graphics", zaxis_title="Portability",
+                    xaxis=dict(range=[0, 10]), yaxis=dict(range=[0, 10]), zaxis=dict(range=[0, 10])
+                ),
+                margin=dict(l=0, r=0, b=0, t=40), height=390
+            )
+            st.plotly_chart(fig3d, use_container_width=True)
+
+        st.markdown("---")
+        st.subheader("3. Span & Linear Independence")
+        st.write(r"Select **4 laptops** to form matrix $S \in \mathbb{R}^{8 \times 4}$ and test whether their specification profiles are linearly independent ($\text{rank}(S) = 4$).")
+        sel_4 = st.multiselect(
+            "Select exactly 4 laptops:",
+            df["Model"].tolist(),
+            default=df["Model"].tolist()[:4],
+            max_selections=4
+        )
+        if len(sel_4) == 4:
+            sub_s = df[df["Model"].isin(sel_4)]
+            S = sub_s[FEATURE_COLS].to_numpy(dtype=float).T
+            r_S = int(np.linalg.matrix_rank(S))
+            st.dataframe(pd.DataFrame(S, columns=sub_s["Model"].tolist(), index=FEATURE_COLS), use_container_width=True)
+            if r_S == 4:
+                st.success(rf"Linearly Independent! rank(S) = {r_S}. These 4 laptops form a valid 4-dimensional subspace basis in R⁸.")
+            else:
+                st.warning(rf"Linearly Dependent! rank(S) = {r_S} < 4. At least one profile is a linear combination of the others.")
+        else:
+            st.info("Please select 4 laptops above to evaluate Span & Linear Independence.")
+
+    with tab_b:
+        st.subheader("4. Matrices & 5. Matrix Multiplication")
+        st.write(rf"Row-normalized catalog matrix $\hat{{A}} \in \mathbb{{R}}^{{{len(df)} \times 8}}$ multiplied by unit preference vector $\hat{{\mathbf{{u}}}} \in \mathbb{{R}}^8$ yields the similarity score vector $\mathbf{{s}} = \hat{{A}}\hat{{\mathbf{{u}}}}$.")
+        mult_df = pd.DataFrame({
+            "Laptop Model": df["Model"],
+            "Cosine Score (Â û)": np.round(scores, 4),
+            "Match (%)": np.round(scores * 100, 1)
+        }).sort_values(by="Match (%)", ascending=False).reset_index(drop=True)
+        st.dataframe(mult_df, use_container_width=True)
+
+        st.markdown("---")
+        st.subheader("6. Determinant · 7. Systems Elimination · 8. Inverse · 9. Rank")
+        st.write(r"A square matrix $M \in \mathbb{R}^{4 \times 4}$ is constructed from the top 4 laptops across 4 core dimensions (`CPU, Graphics, Portability, Battery`) to solve $M\mathbf{x} = \mathbf{b}$.")
+
+        top4_idx = np.argsort(scores)[::-1][:4]
+        top4_names = df.iloc[top4_idx]["Model"].tolist()
+        M = df.iloc[top4_idx][["CPU", "Graphics", "Portability", "Battery"]].to_numpy(dtype=float).T
+        b_vec = np.array([u[0], u[1], u[3], u[4]], dtype=float)
+
+        det_M = float(np.linalg.det(M))
+        rank_M = int(np.linalg.matrix_rank(M))
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("6. Determinant det(M)", f"{det_M:.2f}")
+        m2.metric("9. Matrix Rank(M)", f"{rank_M} / 4")
+        m3.metric("8. Inverse Status (M⁻¹)", "Invertible (det ≠ 0)" if not np.isclose(det_M, 0) else "Singular")
+
+        c_mat, c_inv = st.columns(2)
+        with c_mat:
+            st.write("**Coefficient Matrix 4×4 (M):**")
+            st.dataframe(pd.DataFrame(M, columns=top4_names, index=["CPU", "Graphics", "Portability", "Battery"]))
+
+        if not np.isclose(det_M, 0):
+            M_inv = np.linalg.inv(M)
+            x_sol = np.linalg.solve(M, b_vec)
+
+            with c_inv:
+                st.write("**8. Inverse Matrix (M⁻¹):**")
+                st.dataframe(pd.DataFrame(np.round(M_inv, 4), index=top4_names, columns=["CPU", "Graphics", "Portability", "Battery"]))
+
+            st.write(r"**7. Linear System Solution ($M\mathbf{x} = \mathbf{b} \implies \mathbf{x} = M^{-1}\mathbf{b}$):**")
+            sol_df = pd.DataFrame({
+                "Top Candidate Laptop": top4_names,
+                "Linear Combination Weight (xᵢ)": np.round(x_sol, 4)
+            })
+            st.dataframe(sol_df, use_container_width=True)
+        else:
+            st.warning("Matrix determinant is zero (singular), so a unique inverse M⁻¹ does not exist.")
+
+    with tab_c:
+        st.subheader(r"10. Eigenvalues & Eigenvectors ($C\mathbf{v} = \lambda\mathbf{v}$)")
+        st.write(r"Spectral decomposition of the $8 \times 8$ covariance matrix $C$ extracts the principal axes of hardware variation across the laptop market (PCA).")
+
+        A_centered = A - np.mean(A, axis=0)
+        cov_matrix = np.cov(A_centered, rowvar=False)
+        eigvals, eigvecs = np.linalg.eigh(cov_matrix)
+
+        order = np.argsort(eigvals)[::-1]
+        eigvals = eigvals[order]
+        eigvecs = eigvecs[:, order]
+        var_ratio = (eigvals / np.sum(eigvals)) * 100
+
+        e_col1, e_col2 = st.columns([1, 1.3])
+        with e_col1:
+            eig_table = pd.DataFrame({
+                "Component": [f"λ{i+1}" for i in range(8)],
+                "Eigenvalue (λ)": np.round(eigvals, 3),
+                "Explained Variance (%)": np.round(var_ratio, 1)
+            })
+            st.write("**Eigenvalue Spectrum:**")
+            st.dataframe(eig_table, use_container_width=True)
+
+            st.write("**Dominant Eigenvector v₁ (PC1):**")
+            v1_df = pd.DataFrame({
+                "Dimension": FEATURE_COLS,
+                "Weight v₁": np.round(eigvecs[:, 0], 4)
+            })
+            st.dataframe(v1_df, use_container_width=True)
+
+        with e_col2:
+            proj_laptops = A_centered @ eigvecs[:, :2]
+            proj_user = (u - np.mean(A, axis=0)) @ eigvecs[:, :2]
+
+            fig_pca = go.Figure()
+            fig_pca.add_trace(go.Scatter(
+                x=proj_laptops[:, 0], y=proj_laptops[:, 1],
+                mode="markers+text", text=df["Model"],
+                textposition="top center", name="Laptop Catalog",
+                marker=dict(size=10, color="#8B5CF6", line=dict(width=1.5, color="#FFFFFF"))
+            ))
+            fig_pca.add_trace(go.Scatter(
+                x=[proj_user[0]], y=[proj_user[1]],
+                mode="markers+text", text=["User Target (u)"],
+                textposition="bottom center", name="User Target (u)",
+                marker=dict(size=15, color="#EC4899", symbol="star", line=dict(width=1.5, color="#FFFFFF"))
+            ))
+            fig_pca.update_layout(
+                title=f"Laptop Market Map on Eigenvector Plane (PC1: {var_ratio[0]:.1f}%, PC2: {var_ratio[1]:.1f}%)",
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#FAF5FF",
+                font=dict(family="DM Sans", color="#1E293B"),
+                xaxis=dict(title="Eigenvector 1 (v₁)", gridcolor="#E9D5FF"),
+                yaxis=dict(title="Eigenvector 2 (v₂)", gridcolor="#E9D5FF"),
+                height=470
+            )
+            st.plotly_chart(fig_pca, use_container_width=True)
