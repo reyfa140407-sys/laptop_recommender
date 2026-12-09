@@ -432,7 +432,7 @@ if "team_members" not in st.session_state or "Photo" not in st.session_state.tea
             "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#F3E8FF", "BadgeColor": "#7E22CE"
         },
         {
-            "Name": "Bunag Gembira", "ID": "12345002",
+            "Name": "bunga Gembira", "ID": "12345002",
             "Role": "Matrix Operations, Gaussian Elimination, Inverse & Eigenvalues",
             "Photo": DEFAULT_AVATARS[1], "BadgeBg": "#CCFBF1", "BadgeColor": "#0F766E"
         },
