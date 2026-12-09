@@ -1,3 +1,4 @@
+import os
 import base64
 import streamlit as st
 import numpy as np
@@ -5,14 +6,14 @@ import pandas as pd
 import plotly.graph_objects as go
 
 st.set_page_config(
-    page_title="PastelSpec Lab — Linear Algebra Laptop Recommender",
-    page_icon="🌸",
+    page_title="Linear Algebra Project — Laptop Recommender",
+    page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ==============================================================================
-# DEFAULT PASTEL PORTRAIT AVATARS (SVG BASE64)
+# AVATAR & PHOTO LOADER (AUTO-LOADS member1/2/3 FILES FROM GITHUB IF UPLOADED)
 # ==============================================================================
 def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
     svg = f"""
@@ -35,14 +36,25 @@ def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
     b64 = base64.b64encode(svg.encode("utf-8")).decode("utf-8")
     return f"data:image/svg+xml;base64,{b64}"
 
+def load_member_photo(base_name, fallback_uri):
+    for ext in ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"]:
+        filename = f"{base_name}.{ext}"
+        if os.path.exists(filename):
+            with open(filename, "rb") as f:
+                raw = f.read()
+            mime = "image/jpeg" if ext.lower() in ["jpg", "jpeg"] else f"image/{ext.lower()}"
+            b64 = base64.b64encode(raw).decode("utf-8")
+            return f"data:{mime};base64,{b64}"
+    return fallback_uri
+
 DEFAULT_AVATARS = [
-    make_default_avatar("#E9D5FF", "#4C1D95", "#8B5CF6", "#FBCFE8"),
-    make_default_avatar("#CCFBF1", "#115E59", "#14B8A6", "#BAE6FD"),
-    make_default_avatar("#FFEDD5", "#9A3412", "#F97316", "#FDE68A")
+    load_member_photo("member1", make_default_avatar("#E9D5FF", "#4C1D95", "#8B5CF6", "#FBCFE8")),
+    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#14B8A6", "#BAE6FD")),
+    load_member_photo("member3", make_default_avatar("#FFEDD5", "#9A3412", "#F97316", "#FDE68A"))
 ]
 
 # ==============================================================================
-# CUSTOM PASTEL AESTHETIC CSS
+# CUSTOM UI STYLING (ALIGNED CARDS & FULL CIRCULAR PHOTOS)
 # ==============================================================================
 st.markdown("""
 <style>
@@ -104,8 +116,8 @@ st.markdown("""
         color: #581C87;
         transform: translateY(-1px);
     }
-    .pastel-hero {
-        background: rgba(255, 255, 255, 0.82);
+    .hero-box {
+        background: rgba(255, 255, 255, 0.85);
         backdrop-filter: blur(10px);
         border: 1.5px solid #E9D5FF;
         box-shadow: 0 10px 28px rgba(139, 92, 246, 0.08);
@@ -138,38 +150,82 @@ st.markdown("""
         margin-top: 0.45rem;
         margin-bottom: 0;
     }
+
+    /* Aligned Team Member Cards */
     .member-card {
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.92);
         border: 1.5px solid #E2E8F0;
         border-radius: 22px;
-        padding: 1.5rem 1.25rem;
+        padding: 1.6rem 1.25rem;
         text-align: center;
         box-shadow: 0 10px 25px rgba(148, 163, 184, 0.12);
         transition: transform 0.2s ease;
-        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 365px;
     }
     .member-card:hover {
         transform: translateY(-4px);
     }
     .member-photo {
-        width: 118px;
-        height: 118px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 4px solid #F3E8FF;
-        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.25);
-        margin-bottom: 0.9rem;
+        width: 122px !important;
+        height: 122px !important;
+        min-width: 122px !important;
+        min-height: 122px !important;
+        max-width: 122px !important;
+        max-height: 122px !important;
+        border-radius: 50% !important;
+        object-fit: cover !important;
+        object-position: center 20% !important;
+        display: block !important;
+        margin: 0 auto 0.95rem auto !important;
+        border: 4px solid #F3E8FF !important;
+        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.28) !important;
     }
     .member-badge {
         display: inline-block;
-        padding: 3px 12px;
+        padding: 3px 13px;
         border-radius: 999px;
         font-size: 0.74rem;
         font-weight: 700;
         font-family: 'JetBrains Mono', monospace;
-        margin-bottom: 0.45rem;
+        margin-bottom: 0.4rem;
     }
-    .winner-pastel {
+    .member-name {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1.22rem;
+        line-height: 1.25;
+        color: #1E293B;
+        text-align: center;
+        width: 100%;
+        min-height: 3.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0.2rem 0 0.25rem 0;
+    }
+    .member-id {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.84rem;
+        color: #64748B;
+        text-align: center;
+        width: 100%;
+        margin-bottom: 0.85rem;
+    }
+    .member-role {
+        border-top: 1px dashed #CBD5E1;
+        padding-top: 0.75rem;
+        font-size: 0.9rem;
+        color: #475569;
+        text-align: center;
+        width: 100%;
+        line-height: 1.45;
+    }
+
+    .winner-box {
         background: linear-gradient(135deg, #FFFFFF 0%, #FAF5FF 55%, #FDF2F8 100%);
         border: 2px solid #D8B4FE;
         box-shadow: 0 12px 30px rgba(168, 85, 247, 0.12);
@@ -371,18 +427,18 @@ if "active_page" not in st.session_state:
 if "team_members" not in st.session_state or "Photo" not in st.session_state.team_members[0]:
     st.session_state.team_members = [
         {
-            "Name": "Member 01 (Team Leader)", "ID": "12345001",
+            "Name": "Reyfa Nabila Putri (Team Leader)", "ID": "004202500123",
             "Role": "Vector Space Modeling (R⁸) & Cosine Similarity Engine",
             "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#F3E8FF", "BadgeColor": "#7E22CE"
         },
         {
-            "Name": "Member 02", "ID": "12345002",
+            "Name": "Bunag Gembira", "ID": "12345002",
             "Role": "Matrix Operations, Gaussian Elimination, Inverse & Eigenvalues",
             "Photo": DEFAULT_AVATARS[1], "BadgeBg": "#CCFBF1", "BadgeColor": "#0F766E"
         },
         {
-            "Name": "Member 03", "ID": "12345003",
-            "Role": "Hardware Dataset Curation & Pastel UI/UX Visualization",
+            "Name": "Kenzie Adityawarman", "ID": "00420250008",
+            "Role": "Hardware Dataset Curation & UI/UX Visualization",
             "Photo": DEFAULT_AVATARS[2], "BadgeBg": "#FFEDD5", "BadgeColor": "#C2410C"
         }
     ]
@@ -396,8 +452,8 @@ FEATURE_COLS = ["CPU", "Graphics", "Display_Score", "Portability", "Battery", "M
 # SIDEBAR NAVIGATION
 # ==============================================================================
 with st.sidebar:
-    st.markdown("### 🌸 PastelSpec Lab")
-    st.caption("LINEAR ALGEBRA · 10 BIG IDEAS")
+    st.markdown("### 📐 Linear Algebra Project")
+    st.caption("LAPTOP RECOMMENDER · 10 BIG IDEAS")
     st.markdown("---")
 
     if st.button("👥  TEAM PROFILES"):
@@ -419,10 +475,10 @@ df = st.session_state.laptop_df
 # ==============================================================================
 if st.session_state.active_page == "team":
     st.markdown("""
-    <div class="pastel-hero">
-        <div class="hero-pill">CHAPTER 01 // RESEARCH GROUP</div>
+    <div class="hero-box">
+        <div class="hero-pill">LINEAR ALGEBRA PROJECT // RESEARCH GROUP</div>
         <h1 class="hero-title">Meet Our Team</h1>
-        <p class="hero-desc">Linear Algebra Final Project — Applying the 10 Big Ideas of Linear Algebra to an everyday Laptop Decision Support System.</p>
+        <p class="hero-desc">Linear Algebra Project — Applying the 10 Big Ideas of Linear Algebra to an everyday Laptop Decision Support System.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -437,13 +493,9 @@ if st.session_state.active_page == "team":
                         MEMBER 0{idx+1}
                     </span>
                 </div>
-                <h3 style="margin:0.2rem 0 0.15rem 0; font-size:1.25rem;">{member['Name']}</h3>
-                <div style="font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#64748B; margin-bottom:0.8rem;">
-                    Student ID · {member['ID']}
-                </div>
-                <div style="border-top:1px dashed #CBD5E1; padding-top:0.7rem; font-size:0.9rem; color:#475569;">
-                    {member['Role']}
-                </div>
+                <div class="member-name">{member['Name']}</div>
+                <div class="member-id">Student ID · {member['ID']}</div>
+                <div class="member-role">{member['Role']}</div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -484,8 +536,8 @@ if st.session_state.active_page == "team":
 # ==============================================================================
 elif st.session_state.active_page == "recommender":
     st.markdown("""
-    <div class="pastel-hero">
-        <div class="hero-pill">CHAPTER 02 // SMART HARDWARE MATCHER</div>
+    <div class="hero-box">
+        <div class="hero-pill">LINEAR ALGEBRA PROJECT // HARDWARE MATCHER</div>
         <h1 class="hero-title">Laptop Recommendation System</h1>
         <p class="hero-desc">Set your maximum budget in IDR and answer 8 simple lifestyle questions. Our vector engine calculates the closest cosine angle match from real market laptops.</p>
     </div>
@@ -565,7 +617,7 @@ elif st.session_state.active_page == "recommender":
 
         top = ranked_df.iloc[0]
         st.markdown(f"""
-        <div class="winner-pastel">
+        <div class="winner-box">
             <div class="match-chip">🏆 BEST MATCH #01 · {top['Match_%']}% COMPATIBILITY (θ = {top['Angle_Deg']}°)</div>
             <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:0.3rem;">
                 <h2 style="margin:0; font-size:1.75rem;">{top['Model']}</h2>
@@ -669,8 +721,8 @@ elif st.session_state.active_page == "recommender":
 # ==============================================================================
 elif st.session_state.active_page == "mathlab":
     st.markdown("""
-    <div class="pastel-hero">
-        <div class="hero-pill">CHAPTER 03 // MATHEMATICAL ENGINE</div>
+    <div class="hero-box">
+        <div class="hero-pill">LINEAR ALGEBRA PROJECT // MATHEMATICAL ENGINE</div>
         <h1 class="hero-title">10 Big Ideas of Linear Algebra Lab</h1>
         <p class="hero-desc">Live mathematical verification computed directly from your preference vector (u ∈ R⁸) and the laptop specification matrix (A).</p>
     </div>
