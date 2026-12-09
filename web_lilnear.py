@@ -1,12 +1,14 @@
+import io
 import os
 import base64
 import streamlit as st
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Linear Algebra Project — Laptop Recommender",
+    page_title="Linear Algebra Project — Laptop Recommender & Matrix Lab",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -25,11 +27,11 @@ def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
             </linearGradient>
         </defs>
         <rect width="200" height="200" rx="100" fill="url(#g)"/>
-        <circle cx="100" cy="78" r="36" fill="#FFE5D9"/>
+        <circle cx="100" cy="78" r="36" fill="#FDE6D8"/>
         <path d="M64 74 C64 42, 136 42, 136 74 C132 56, 68 56, 64 74 Z" fill="{hair_hex}"/>
-        <circle cx="88" cy="78" r="3.5" fill="#334155"/>
-        <circle cx="112" cy="78" r="3.5" fill="#334155"/>
-        <path d="M92 91 Q100 98 108 91" stroke="#E07A5F" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="88" cy="78" r="3.5" fill="#1E293B"/>
+        <circle cx="112" cy="78" r="3.5" fill="#1E293B"/>
+        <path d="M92 91 Q100 97 108 91" stroke="#C26D53" stroke-width="3" fill="none" stroke-linecap="round"/>
         <path d="M42 185 C46 138, 154 138, 158 185 Z" fill="{shirt_hex}"/>
     </svg>
     """.strip()
@@ -48,118 +50,162 @@ def load_member_photo(base_name, fallback_uri):
     return fallback_uri
 
 DEFAULT_AVATARS = [
-    load_member_photo("member1", make_default_avatar("#E9D5FF", "#4C1D95", "#8B5CF6", "#FBCFE8")),
-    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#14B8A6", "#BAE6FD")),
-    load_member_photo("member3", make_default_avatar("#FFEDD5", "#9A3412", "#F97316", "#FDE68A"))
+    load_member_photo("member1", make_default_avatar("#DBEAFE", "#1E3A8A", "#2563EB", "#BFDBFE")),
+    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#0D9488", "#99F6E4")),
+    load_member_photo("member3", make_default_avatar("#E0E7FF", "#312E81", "#4F46E5", "#C7D2FE"))
 ]
 
 # ==============================================================================
-# CUSTOM UI STYLING (ALIGNED CARDS & FULL CIRCULAR PHOTOS)
+# SAMPLE IMAGE GENERATOR FOR 2D MATRIX TRANSFORMATION STUDIO
+# ==============================================================================
+def generate_sample_grid_image():
+    w, h = 480, 360
+    img = Image.new("RGB", (w, h), (241, 245, 249))
+    draw = ImageDraw.Draw(img)
+
+    for x in range(0, w, 30):
+        draw.line([(x, 0), (x, h)], fill=(203, 213, 225), width=1)
+    for y in range(0, h, 30):
+        draw.line([(0, y), (w, y)], fill=(203, 213, 225), width=1)
+
+    draw.line([(w // 2, 0), (w // 2, h)], fill=(148, 163, 184), width=2)
+    draw.line([(0, h // 2), (w, h // 2)], fill=(148, 163, 184), width=2)
+
+    draw.rounded_rectangle([90, 75, 390, 285], radius=24, fill=(255, 255, 255), outline=(37, 99, 235), width=4)
+    draw.polygon([(240, 105), (165, 225), (315, 225)], fill=(59, 130, 246), outline=(29, 78, 216))
+    draw.ellipse([215, 155, 265, 205], fill=(20, 184, 166), outline=(15, 118, 110), width=3)
+    draw.text((168, 242), "LINEAR ALGEBRA 2D", fill=(15, 23, 42))
+    return img
+
+# ==============================================================================
+# CLEAN NORDIC SLATE & OCEAN BLUE CSS (EYE-PLEASING & HIGH READABILITY)
 # ==============================================================================
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
     .stApp {
-        background: linear-gradient(135deg, #FDF4F5 0%, #F5F3FF 50%, #F0FDF9 100%);
-        color: #334155;
-        font-family: 'DM Sans', sans-serif;
+        background-color: #F4F6F9;
+        color: #1E293B;
+        font-family: 'Inter', sans-serif;
     }
     h1, h2, h3, h4 {
-        font-family: 'Outfit', sans-serif !important;
-        color: #1E293B !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        color: #0F172A !important;
         letter-spacing: -0.02em;
     }
     p, label, .stMarkdown {
-        color: #475569;
+        color: #334155;
     }
+
+    /* Clean Calm Sidebar */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #EDE9FE 0%, #FCE7F3 100%);
-        border-right: 1px solid #DDD6FE;
+        background-color: #EEF2F6;
+        border-right: 1px solid #CBD5E1;
     }
-    [data-testid="stSidebar"] * {
-        color: #312E81 !important;
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span {
+        color: #0F172A;
     }
     [data-testid="stSidebar"] .stButton > button {
         width: 100%;
-        background: linear-gradient(135deg, #A78BFA 0%, #F472B6 100%);
-        color: #FFFFFF !important;
-        border: none;
-        border-radius: 14px;
-        padding: 0.78rem 1rem;
-        font-family: 'Outfit', sans-serif;
+        border-radius: 12px;
+        padding: 0.72rem 0.95rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 700;
-        font-size: 0.92rem;
-        letter-spacing: 0.03em;
+        font-size: 0.88rem;
+        letter-spacing: 0.02em;
         text-align: left;
-        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.28);
-        margin-bottom: 0.45rem;
-        transition: all 0.2s ease;
+        margin-bottom: 0.4rem;
+        transition: all 0.18s ease;
     }
-    [data-testid="stSidebar"] .stButton > button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(244, 114, 182, 0.35);
+    [data-testid="stSidebar"] button[kind="primary"] {
+        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
     }
+    [data-testid="stSidebar"] button[kind="primary"] * {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stSidebar"] button[kind="secondary"] {
+        background-color: #FFFFFF !important;
+        color: #1E293B !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    [data-testid="stSidebar"] button[kind="secondary"]:hover {
+        background-color: #E0F2FE !important;
+        border-color: #38BDF8 !important;
+        color: #0369A1 !important;
+    }
+
+    /* General Buttons */
     .stButton > button {
         background-color: #FFFFFF;
-        color: #4C1D95;
-        border: 1.5px solid #DDD6FE;
-        border-radius: 12px;
-        font-family: 'Outfit', sans-serif;
+        color: #1E293B;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 600;
-        box-shadow: 0 3px 10px rgba(139, 92, 246, 0.08);
-        transition: all 0.2s ease;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+        transition: all 0.18s ease;
     }
     .stButton > button:hover {
-        background-color: #F3E8FF;
-        border-color: #C084FC;
-        color: #581C87;
-        transform: translateY(-1px);
+        background-color: #EFF6FF;
+        border-color: #3B82F6;
+        color: #1D4ED8;
     }
+
+    /* Crisp Hero Header */
     .hero-box {
-        background: rgba(255, 255, 255, 0.85);
-        backdrop-filter: blur(10px);
-        border: 1.5px solid #E9D5FF;
-        box-shadow: 0 10px 28px rgba(139, 92, 246, 0.08);
-        padding: 1.6rem 1.9rem;
-        border-radius: 22px;
+        background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
+        border: 1px solid #DCE4EE;
+        border-left: 5px solid #2563EB;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+        padding: 1.5rem 1.85rem;
+        border-radius: 18px;
         margin-bottom: 1.5rem;
     }
     .hero-pill {
         display: inline-block;
-        background-color: #F3E8FF;
-        color: #7E22CE;
+        background-color: #EFF6FF;
+        color: #1D4ED8;
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 700;
-        padding: 4px 12px;
+        padding: 4px 11px;
         border-radius: 999px;
+        border: 1px solid #BFDBFE;
         margin-bottom: 0.55rem;
     }
     .hero-title {
-        font-family: 'Outfit', sans-serif;
-        font-size: 2.1rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 2.0rem;
         font-weight: 800;
-        color: #1E293B;
+        color: #0F172A;
         margin: 0;
-        line-height: 1.15;
+        line-height: 1.18;
     }
     .hero-desc {
-        font-size: 0.96rem;
-        color: #64748B;
+        font-size: 0.95rem;
+        color: #475569;
         margin-top: 0.45rem;
         margin-bottom: 0;
     }
 
     /* Aligned Team Member Cards */
     .member-card {
-        background: rgba(255, 255, 255, 0.92);
-        border: 1.5px solid #E2E8F0;
-        border-radius: 22px;
-        padding: 1.6rem 1.25rem;
+        background: #FFFFFF;
+        border: 1px solid #DCE4EE;
+        border-radius: 20px;
+        padding: 1.65rem 1.25rem;
         text-align: center;
-        box-shadow: 0 10px 25px rgba(148, 163, 184, 0.12);
-        transition: transform 0.2s ease;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -167,7 +213,8 @@ st.markdown("""
         min-height: 365px;
     }
     .member-card:hover {
-        transform: translateY(-4px);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 26px rgba(37, 99, 235, 0.10);
     }
     .member-photo {
         width: 122px !important;
@@ -181,24 +228,24 @@ st.markdown("""
         object-position: center 20% !important;
         display: block !important;
         margin: 0 auto 0.95rem auto !important;
-        border: 4px solid #F3E8FF !important;
-        box-shadow: 0 6px 16px rgba(167, 139, 250, 0.28) !important;
+        border: 3px solid #DBEAFE !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
     }
     .member-badge {
         display: inline-block;
         padding: 3px 13px;
         border-radius: 999px;
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 700;
         font-family: 'JetBrains Mono', monospace;
         margin-bottom: 0.4rem;
     }
     .member-name {
-        font-family: 'Outfit', sans-serif;
+        font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 700;
-        font-size: 1.22rem;
+        font-size: 1.2rem;
         line-height: 1.25;
-        color: #1E293B;
+        color: #0F172A;
         text-align: center;
         width: 100%;
         min-height: 3.1rem;
@@ -209,7 +256,7 @@ st.markdown("""
     }
     .member-id {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.84rem;
+        font-size: 0.83rem;
         color: #64748B;
         text-align: center;
         width: 100%;
@@ -218,27 +265,28 @@ st.markdown("""
     .member-role {
         border-top: 1px dashed #CBD5E1;
         padding-top: 0.75rem;
-        font-size: 0.9rem;
+        font-size: 0.89rem;
         color: #475569;
         text-align: center;
         width: 100%;
         line-height: 1.45;
     }
 
+    /* Best Match Winner Card */
     .winner-box {
-        background: linear-gradient(135deg, #FFFFFF 0%, #FAF5FF 55%, #FDF2F8 100%);
-        border: 2px solid #D8B4FE;
-        box-shadow: 0 12px 30px rgba(168, 85, 247, 0.12);
-        border-radius: 22px;
+        background: #FFFFFF;
+        border: 1.5px solid #93C5FD;
+        box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
+        border-radius: 20px;
         padding: 1.5rem 1.7rem;
         margin-bottom: 1.3rem;
     }
     .match-chip {
         display: inline-block;
-        background: linear-gradient(135deg, #A855F7 0%, #EC4899 100%);
+        background: linear-gradient(135deg, #1D4ED8 0%, #0D9488 100%);
         color: #FFFFFF;
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.78rem;
+        font-size: 0.77rem;
         font-weight: 700;
         padding: 4px 12px;
         border-radius: 999px;
@@ -250,9 +298,9 @@ st.markdown("""
         color: #0F766E;
         font-family: 'JetBrains Mono', monospace;
         font-weight: 700;
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         padding: 5px 14px;
-        border-radius: 12px;
+        border-radius: 10px;
         border: 1px solid #99F6E4;
     }
     .spec-grid {
@@ -264,12 +312,12 @@ st.markdown("""
     .spec-box {
         background-color: #F8FAFC;
         border: 1px solid #E2E8F0;
-        border-radius: 14px;
+        border-radius: 12px;
         padding: 0.7rem 0.9rem;
     }
     .spec-lbl {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.7rem;
+        font-size: 0.69rem;
         font-weight: 700;
         color: #64748B;
         text-transform: uppercase;
@@ -277,40 +325,42 @@ st.markdown("""
     .spec-txt {
         font-weight: 700;
         font-size: 0.92rem;
-        color: #1E293B;
+        color: #0F172A;
         margin-top: 2px;
     }
     .soft-card {
-        background: rgba(255, 255, 255, 0.85);
-        border: 1.5px solid #E2E8F0;
-        border-radius: 18px;
+        background: #FFFFFF;
+        border: 1px solid #DCE4EE;
+        border-radius: 16px;
         padding: 1.15rem 1.3rem;
-        box-shadow: 0 6px 18px rgba(148, 163, 184, 0.1);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
         margin-bottom: 1rem;
     }
+
+    /* Clean Tabs & Metrics */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
     }
     .stTabs [data-baseweb="tab"] {
         background-color: #FFFFFF;
-        border: 1.5px solid #E9D5FF;
-        border-radius: 12px;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
         padding: 8px 16px;
-        font-family: 'Outfit', sans-serif;
+        font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 700;
-        color: #581C87;
+        color: #334155;
     }
     .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #9333EA 0%, #DB2777 100%) !important;
+        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
         color: #FFFFFF !important;
         border-color: transparent !important;
     }
     [data-testid="stMetric"] {
         background-color: #FFFFFF;
-        border: 1.5px solid #E9D5FF;
-        box-shadow: 0 6px 16px rgba(139, 92, 246, 0.08);
+        border: 1px solid #DCE4EE;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
         padding: 0.95rem 1.1rem;
-        border-radius: 16px;
+        border-radius: 14px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -429,17 +479,17 @@ if "team_members" not in st.session_state or "Photo" not in st.session_state.tea
         {
             "Name": "Reyfa Nabila Putri (Team Leader)", "ID": "004202500123",
             "Role": "Vector Space Modeling (R⁸) & Cosine Similarity Engine",
-            "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#F3E8FF", "BadgeColor": "#7E22CE"
+            "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#DBEAFE", "BadgeColor": "#1D4ED8"
         },
         {
-            "Name": "bunga Gembira", "ID": "004202300037",
+            "Name": "Bunga Gembira", "ID": "004202300037",
             "Role": "Matrix Operations, Gaussian Elimination, Inverse & Eigenvalues",
             "Photo": DEFAULT_AVATARS[1], "BadgeBg": "#CCFBF1", "BadgeColor": "#0F766E"
         },
         {
             "Name": "Kenzie Adityawarman", "ID": "00420250008",
-            "Role": "Hardware Dataset Curation & UI/UX Visualization",
-            "Photo": DEFAULT_AVATARS[2], "BadgeBg": "#FFEDD5", "BadgeColor": "#C2410C"
+            "Role": "2D Matrix Image Transformations & UI/UX Visualization",
+            "Photo": DEFAULT_AVATARS[2], "BadgeBg": "#E0E7FF", "BadgeColor": "#4338CA"
         }
     ]
 
@@ -449,24 +499,29 @@ if "q_vals" not in st.session_state or len(st.session_state.q_vals) != 8:
 FEATURE_COLS = ["CPU", "Graphics", "Display_Score", "Portability", "Battery", "Memory", "Build", "Value"]
 
 # ==============================================================================
-# SIDEBAR NAVIGATION
+# SIDEBAR NAVIGATION (4 MENUS WITH ACTIVE HIGHLIGHT)
 # ==============================================================================
 with st.sidebar:
     st.markdown("### 📐 Linear Algebra Project")
-    st.caption("LAPTOP RECOMMENDER · 10 BIG IDEAS")
+    st.caption("LAPTOP RECOMMENDER & MATRIX LAB")
     st.markdown("---")
 
-    if st.button("👥  TEAM PROFILES"):
-        st.session_state.active_page = "team"
-    if st.button("💻  LAPTOP RECOMMENDER"):
-        st.session_state.active_page = "recommender"
-    if st.button("🧮  10 BIG IDEAS LAB"):
-        st.session_state.active_page = "mathlab"
+    nav_items = [
+        ("team", "👥  1. TEAM PROFILES"),
+        ("recommender", "💻  2. LAPTOP RECOMMENDER"),
+        ("mathlab", "🧮  3. 10 BIG IDEAS LAB"),
+        ("transform", "🖼️  4. 2D MATRIX TRANSFORM")
+    ]
+    for page_key, page_label in nav_items:
+        btn_type = "primary" if st.session_state.active_page == page_key else "secondary"
+        if st.button(page_label, key=f"nav_{page_key}", type=btn_type):
+            st.session_state.active_page = page_key
+            st.rerun()
 
     st.markdown("---")
     st.markdown(f"**Catalog Size:** `{len(st.session_state.laptop_df)} Laptops`")
     st.markdown("**Vector Space:** `R⁸ (8 Criteria)`")
-    st.markdown("**Engine:** `Cosine & Spectral PCA`")
+    st.markdown("**Image Engine:** `3×3 Affine Matrix`")
 
 df = st.session_state.laptop_df
 
@@ -476,9 +531,9 @@ df = st.session_state.laptop_df
 if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">LINEAR ALGEBRA PROJECT // RESEARCH GROUP</div>
+        <div class="hero-pill">MENU 01 // RESEARCH GROUP</div>
         <h1 class="hero-title">Meet Our Team</h1>
-        <p class="hero-desc">Linear Algebra Project — Applying the 10 Big Ideas of Linear Algebra to an everyday Laptop Decision Support System.</p>
+        <p class="hero-desc">Linear Algebra Project — Applying the 10 Big Ideas of Linear Algebra and 2D Matrix Transformations to interactive applications.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -537,7 +592,7 @@ if st.session_state.active_page == "team":
 elif st.session_state.active_page == "recommender":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">LINEAR ALGEBRA PROJECT // HARDWARE MATCHER</div>
+        <div class="hero-pill">MENU 02 // HARDWARE MATCHER</div>
         <h1 class="hero-title">Laptop Recommendation System</h1>
         <p class="hero-desc">Set your maximum budget in IDR and answer 8 simple lifestyle questions. Our vector engine calculates the closest cosine angle match from real market laptops.</p>
     </div>
@@ -654,7 +709,7 @@ elif st.session_state.active_page == "recommender":
                 with r_cols[idx_r]:
                     st.markdown(f"""
                     <div class="soft-card">
-                        <div style="font-family:'JetBrains Mono',monospace; font-size:0.76rem; font-weight:700; color:#9333EA;">
+                        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#1D4ED8;">
                             RUNNER-UP #0{idx_r+2} · {item['Match_%']}% MATCH (θ = {item['Angle_Deg']}°)
                         </div>
                         <h4 style="margin:0.25rem 0;">{item['Model']} — Rp {item['Price_IDR_M']:.2f}M</h4>
@@ -722,7 +777,7 @@ elif st.session_state.active_page == "recommender":
 elif st.session_state.active_page == "mathlab":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">LINEAR ALGEBRA PROJECT // MATHEMATICAL ENGINE</div>
+        <div class="hero-pill">MENU 03 // MATHEMATICAL ENGINE</div>
         <h1 class="hero-title">10 Big Ideas of Linear Algebra Lab</h1>
         <p class="hero-desc">Live mathematical verification computed directly from your preference vector (u ∈ R⁸) and the laptop specification matrix (A).</p>
     </div>
@@ -771,19 +826,19 @@ elif st.session_state.active_page == "mathlab":
             fig3d.add_trace(go.Scatter3d(
                 x=[0, u[0]], y=[0, u[1]], z=[0, u[3]],
                 mode="lines+markers+text", name="User Vector (u)",
-                text=["", "User (u)"], line=dict(color="#EC4899", width=8),
-                marker=dict(size=5, color="#EC4899")
+                text=["", "User (u)"], line=dict(color="#0D9488", width=8),
+                marker=dict(size=5, color="#0D9488")
             ))
             fig3d.add_trace(go.Scatter3d(
                 x=[0, v[0]], y=[0, v[1]], z=[0, v[3]],
                 mode="lines+markers+text", name=pilih_lpt,
-                text=["", pilih_lpt], line=dict(color="#8B5CF6", width=8),
-                marker=dict(size=5, color="#8B5CF6")
+                text=["", pilih_lpt], line=dict(color="#2563EB", width=8),
+                marker=dict(size=5, color="#2563EB")
             ))
             fig3d.update_layout(
                 title="3D Vector Projection (CPU, Graphics, Portability)",
                 paper_bgcolor="#FFFFFF",
-                font=dict(family="DM Sans", color="#1E293B"),
+                font=dict(family="Inter", color="#0F172A"),
                 scene=dict(
                     bgcolor="#F8FAFC",
                     xaxis_title="CPU", yaxis_title="Graphics", zaxis_title="Portability",
@@ -902,20 +957,158 @@ elif st.session_state.active_page == "mathlab":
                 x=proj_laptops[:, 0], y=proj_laptops[:, 1],
                 mode="markers+text", text=df["Model"],
                 textposition="top center", name="Laptop Catalog",
-                marker=dict(size=10, color="#8B5CF6", line=dict(width=1.5, color="#FFFFFF"))
+                marker=dict(size=10, color="#2563EB", line=dict(width=1.5, color="#FFFFFF"))
             ))
             fig_pca.add_trace(go.Scatter(
                 x=[proj_user[0]], y=[proj_user[1]],
                 mode="markers+text", text=["User Target (u)"],
                 textposition="bottom center", name="User Target (u)",
-                marker=dict(size=15, color="#EC4899", symbol="star", line=dict(width=1.5, color="#FFFFFF"))
+                marker=dict(size=15, color="#0D9488", symbol="star", line=dict(width=1.5, color="#FFFFFF"))
             ))
             fig_pca.update_layout(
                 title=f"Laptop Market Map on Eigenvector Plane (PC1: {var_ratio[0]:.1f}%, PC2: {var_ratio[1]:.1f}%)",
-                paper_bgcolor="#FFFFFF", plot_bgcolor="#FAF5FF",
-                font=dict(family="DM Sans", color="#1E293B"),
-                xaxis=dict(title="Eigenvector 1 (v₁)", gridcolor="#E9D5FF"),
-                yaxis=dict(title="Eigenvector 2 (v₂)", gridcolor="#E9D5FF"),
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+                font=dict(family="Inter", color="#0F172A"),
+                xaxis=dict(title="Eigenvector 1 (v₁)", gridcolor="#E2E8F0"),
+                yaxis=dict(title="Eigenvector 2 (v₂)", gridcolor="#E2E8F0"),
                 height=470
             )
             st.plotly_chart(fig_pca, use_container_width=True)
+
+# ==============================================================================
+# PAGE 4: 2D MATRIX IMAGE TRANSFORMATIONS (5 OPERATIONS)
+# ==============================================================================
+elif st.session_state.active_page == "transform":
+    st.markdown("""
+    <div class="hero-box">
+        <div class="hero-pill">MENU 04 // 2D LINEAR & AFFINE TRANSFORMATIONS</div>
+        <h1 class="hero-title">2D Matrix Image Transformation Lab</h1>
+        <p class="hero-desc">Upload any image and apply the 5 fundamental 2D matrix transformations: Translation, Scaling, Rotation, Shearing, and Reflection.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    up_col, rst_col = st.columns([3, 1])
+    with up_col:
+        uploaded_img = st.file_uploader(
+            "📤 Upload a Photo to Transform (JPG, PNG, WEBP):",
+            type=["jpg", "jpeg", "png", "webp"]
+        )
+    with rst_col:
+        st.write("")
+        st.write("")
+        if st.button("🔄 Reset All 5 Sliders"):
+            for k in ["tr_tx", "tr_ty", "tr_sx", "tr_sy", "tr_rot", "tr_shx", "tr_shy", "tr_ref"]:
+                if k in st.session_state:
+                    del st.session_state[k]
+            st.rerun()
+
+    if uploaded_img is not None:
+        src_img = Image.open(uploaded_img).convert("RGB")
+        max_dim = 700
+        if max(src_img.size) > max_dim:
+            src_img.thumbnail((max_dim, max_dim))
+    else:
+        src_img = generate_sample_grid_image()
+
+    w, h = src_img.size
+    cx, cy = w / 2.0, h / 2.0
+
+    st.subheader("01 · Configure the 5 Matrix Transformations")
+    c_t1, c_t2, c_t3 = st.columns(3)
+
+    with c_t1:
+        st.markdown("**1. Translation (Shift)**")
+        tx = st.slider("Shift X (tₓ pixels)", -200, 200, 0, 5, key="tr_tx")
+        ty = st.slider("Shift Y (tᵧ pixels)", -200, 200, 0, 5, key="tr_ty")
+
+        st.markdown("**2. Scaling (Resize)**")
+        sx = st.slider("Scale X (sₓ)", 0.2, 2.5, 1.0, 0.05, key="tr_sx")
+        sy = st.slider("Scale Y (sᵧ)", 0.2, 2.5, 1.0, 0.05, key="tr_sy")
+
+    with c_t2:
+        st.markdown("**3. Rotation (Angle)**")
+        angle_deg = st.slider("Rotation Angle θ (°)", -180, 180, 0, 5, key="tr_rot")
+
+        st.markdown("**4. Shearing (Slant)**")
+        shx = st.slider("Horizontal Shear (shₓ)", -1.0, 1.0, 0.0, 0.05, key="tr_shx")
+        shy = st.slider("Vertical Shear (shᵧ)", -1.0, 1.0, 0.0, 0.05, key="tr_shy")
+
+    with c_t3:
+        st.markdown("**5. Reflection (Mirror)**")
+        ref_mode = st.selectbox(
+            "Reflection Axis:",
+            [
+                "None (Identity Matrix)",
+                "Horizontal Flip (Reflect across Y-axis)",
+                "Vertical Flip (Reflect across X-axis)",
+                "Both Axes (Reflect through Origin)"
+            ],
+            key="tr_ref"
+        )
+
+    rx, ry = 1.0, 1.0
+    if "Horizontal" in ref_mode:
+        rx = -1.0
+    elif "Vertical" in ref_mode:
+        ry = -1.0
+    elif "Both" in ref_mode:
+        rx, ry = -1.0, -1.0
+
+    theta_rad = np.radians(angle_deg)
+    cos_a, sin_a = np.cos(theta_rad), np.sin(theta_rad)
+
+    T_ref = np.array([[rx, 0.0, 0.0], [0.0, ry, 0.0], [0.0, 0.0, 1.0]])
+    T_scale = np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, 1.0]])
+    T_shear = np.array([[1.0, shx, 0.0], [shy, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    T_rot = np.array([[cos_a, -sin_a, 0.0], [sin_a, cos_a, 0.0], [0.0, 0.0, 1.0]])
+    T_trans = np.array([[1.0, 0.0, float(tx)], [0.0, 1.0, float(ty)], [0.0, 0.0, 1.0]])
+
+    T_center = T_trans @ T_rot @ T_shear @ T_scale @ T_ref
+    det_T = float(np.linalg.det(T_center[:2, :2]))
+
+    C_to_origin = np.array([[1.0, 0.0, -cx], [0.0, 1.0, -cy], [0.0, 0.0, 1.0]])
+    C_from_origin = np.array([[1.0, 0.0, cx], [0.0, 1.0, cy], [0.0, 0.0, 1.0]])
+    M_pixel = C_from_origin @ T_center @ C_to_origin
+
+    st.markdown("---")
+    st.subheader("02 · Live Transformation Result & Matrix Equation")
+
+    img_col1, img_col2 = st.columns(2)
+    with img_col1:
+        st.markdown("**Original Image**")
+        st.image(src_img, use_container_width=True)
+
+    with img_col2:
+        st.markdown("**Transformed Image**")
+        if np.isclose(det_T, 0):
+            st.error("Singular matrix detected (det = 0). Adjust scaling or shearing values so the transformation stays invertible.")
+        else:
+            M_inv = np.linalg.inv(M_pixel)
+            coeffs = (M_inv[0, 0], M_inv[0, 1], M_inv[0, 2], M_inv[1, 0], M_inv[1, 1], M_inv[1, 2])
+            out_img = src_img.transform(
+                (w, h),
+                Image.AFFINE,
+                coeffs,
+                resample=Image.BICUBIC,
+                fillcolor=(241, 245, 249)
+            )
+            st.image(out_img, use_container_width=True)
+
+            buf = io.BytesIO()
+            out_img.save(buf, format="PNG")
+            st.download_button(
+                label="⬇️ Download Transformed Image (PNG)",
+                data=buf.getvalue(),
+                file_name="transformed_matrix_image.png",
+                mime="image/png"
+            )
+
+    st.markdown("### 🧮 Composite 3×3 Homogeneous Transformation Matrix")
+    st.latex(
+        rf"\begin{{bmatrix}} x' \\ y' \\ 1 \end{{bmatrix}} = "
+        rf"\begin{{bmatrix}} {T_center[0,0]:.3f} & {T_center[0,1]:.3f} & {T_center[0,2]:.1f} \\ "
+        rf"{T_center[1,0]:.3f} & {T_center[1,1]:.3f} & {T_center[1,2]:.1f} \\ "
+        rf"0 & 0 & 1 \end{{bmatrix}} "
+        rf"\begin{{bmatrix}} x \\ y \\ 1 \end{{bmatrix}} "
+        rf"\quad \Longrightarrow \quad \det(T_{{2\times 2}}) = {det_T:.3f}"
+    )
