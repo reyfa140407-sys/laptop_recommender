@@ -337,6 +337,45 @@ st.markdown("""
         margin-bottom: 1rem;
     }
 
+    /* Styled Matrix Transformation Cards */
+    .op-card-header {
+        background: #FFFFFF;
+        border: 1px solid #DCE4EE;
+        border-radius: 14px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.55rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .op-badge {
+        display: inline-block;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 0.25rem;
+    }
+    .op-title {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.04rem;
+        font-weight: 800;
+        color: #0F172A;
+        margin: 0;
+    }
+    .op-sub {
+        font-size: 0.8rem;
+        color: #64748B;
+        margin: 0.15rem 0 0 0;
+    }
+    .matrix-box {
+        background: #FFFFFF;
+        border: 1.5px solid #BFDBFE;
+        border-radius: 18px;
+        padding: 1.25rem 1.4rem;
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.06);
+        margin-bottom: 1rem;
+    }
+
     /* Clean Tabs & Metrics */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
@@ -976,31 +1015,64 @@ elif st.session_state.active_page == "mathlab":
             st.plotly_chart(fig_pca, use_container_width=True)
 
 # ==============================================================================
-# PAGE 4: 2D MATRIX IMAGE TRANSFORMATIONS (5 OPERATIONS)
+# PAGE 4: 2D MATRIX IMAGE TRANSFORMATION STUDIO (UPGRADED INTERACTIVE LAB)
 # ==============================================================================
 elif st.session_state.active_page == "transform":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 04 // 2D LINEAR & AFFINE TRANSFORMATIONS</div>
+        <div class="hero-pill">MENU 04 // 2D LINEAR & AFFINE MATRIX STUDIO</div>
         <h1 class="hero-title">2D Matrix Image Transformation Lab</h1>
-        <p class="hero-desc">Upload any image and apply the 5 fundamental 2D matrix transformations: Translation, Scaling, Rotation, Shearing, and Reflection.</p>
+        <p class="hero-desc">Upload any photo, adjust the 5 fundamental 2D matrix operations (Translation, Scaling, Rotation, Shearing, Reflection), and inspect every 3×3 transformation matrix in real time.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    up_col, rst_col = st.columns([3, 1])
+    # Initialize session state defaults cleanly
+    tr_defaults = {
+        "tr_tx": 0, "tr_ty": 0,
+        "tr_sx": 1.0, "tr_sy": 1.0,
+        "tr_rot": 0,
+        "tr_shx": 0.0, "tr_shy": 0.0,
+        "tr_ref": "None (Identity Matrix)"
+    }
+    for k, v in tr_defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
+
+    def apply_tr_preset(tx_v, ty_v, sx_v, sy_v, rot_v, shx_v, shy_v, ref_v):
+        st.session_state["tr_tx"] = tx_v
+        st.session_state["tr_ty"] = ty_v
+        st.session_state["tr_sx"] = sx_v
+        st.session_state["tr_sy"] = sy_v
+        st.session_state["tr_rot"] = rot_v
+        st.session_state["tr_shx"] = shx_v
+        st.session_state["tr_shy"] = shy_v
+        st.session_state["tr_ref"] = ref_v
+        st.rerun()
+
+    # Top Upload + Quick Demo Presets
+    up_col, preset_col = st.columns([1.2, 2.2])
     with up_col:
         uploaded_img = st.file_uploader(
-            "📤 Upload a Photo to Transform (JPG, PNG, WEBP):",
+            "📤 Upload Photo (JPG, PNG, WEBP):",
             type=["jpg", "jpeg", "png", "webp"]
         )
-    with rst_col:
-        st.write("")
-        st.write("")
-        if st.button("🔄 Reset All 5 Sliders"):
-            for k in ["tr_tx", "tr_ty", "tr_sx", "tr_sy", "tr_rot", "tr_shx", "tr_shy", "tr_ref"]:
-                if k in st.session_state:
-                    del st.session_state[k]
-            st.rerun()
+    with preset_col:
+        st.markdown("**⚡ One-Click Matrix Presets (For Quick Demo):**")
+        pr1, pr2, pr3 = st.columns(3)
+        if pr1.button("🔄 Reset Identity", use_container_width=True):
+            apply_tr_preset(0, 0, 1.0, 1.0, 0, 0.0, 0.0, "None (Identity Matrix)")
+        if pr2.button("🧭 Rotate 45°", use_container_width=True):
+            apply_tr_preset(0, 0, 0.85, 0.85, 45, 0.0, 0.0, "None (Identity Matrix)")
+        if pr3.button("🪞 Horizontal Mirror", use_container_width=True):
+            apply_tr_preset(0, 0, 1.0, 1.0, 0, 0.0, 0.0, "Horizontal Flip (Reflect across Y-axis)")
+
+        pr4, pr5, pr6 = st.columns(3)
+        if pr4.button("📐 Shear Slant", use_container_width=True):
+            apply_tr_preset(0, 0, 0.85, 0.85, 0, 0.35, 0.0, "None (Identity Matrix)")
+        if pr5.button("🔍 Zoom & Shift", use_container_width=True):
+            apply_tr_preset(45, -30, 1.30, 1.30, 0, 0.0, 0.0, "None (Identity Matrix)")
+        if pr6.button("🌀 5-Matrix Combo", use_container_width=True):
+            apply_tr_preset(25, -15, 0.80, 0.80, 25, 0.20, 0.0, "Horizontal Flip (Reflect across Y-axis)")
 
     if uploaded_img is not None:
         src_img = Image.open(uploaded_img).convert("RGB")
@@ -1013,28 +1085,77 @@ elif st.session_state.active_page == "transform":
     w, h = src_img.size
     cx, cy = w / 2.0, h / 2.0
 
-    st.subheader("01 · Configure the 5 Matrix Transformations")
-    c_t1, c_t2, c_t3 = st.columns(3)
+    st.markdown("---")
+    st.subheader("01 · Configure the 5 Matrix Operations & View Individual 3×3 Matrices")
 
-    with c_t1:
-        st.markdown("**1. Translation (Shift)**")
-        tx = st.slider("Shift X (tₓ pixels)", -200, 200, 0, 5, key="tr_tx")
-        ty = st.slider("Shift Y (tᵧ pixels)", -200, 200, 0, 5, key="tr_ty")
+    # Row 1: 3 Cards (Translation, Scaling, Rotation)
+    row1_c1, row1_c2, row1_c3 = st.columns(3)
 
-        st.markdown("**2. Scaling (Resize)**")
-        sx = st.slider("Scale X (sₓ)", 0.2, 2.5, 1.0, 0.05, key="tr_sx")
-        sy = st.slider("Scale Y (sᵧ)", 0.2, 2.5, 1.0, 0.05, key="tr_sy")
+    with row1_c1:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #2563EB;">
+            <span class="op-badge" style="background:#DBEAFE; color:#1D4ED8;">01 · TRANSLATION</span>
+            <div class="op-title">Position Shift (tₓ, tᵧ)</div>
+            <div class="op-sub">Adds offset vector to pixel coordinates</div>
+        </div>
+        """, unsafe_allow_html=True)
+        tx = st.slider("Shift X (tₓ pixels)", -200, 200, step=5, key="tr_tx")
+        ty = st.slider("Shift Y (tᵧ pixels)", -200, 200, step=5, key="tr_ty")
+        st.latex(rf"T_{{\text{{trans}}}} = \begin{{bmatrix}} 1 & 0 & {tx} \\ 0 & 1 & {ty} \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-    with c_t2:
-        st.markdown("**3. Rotation (Angle)**")
-        angle_deg = st.slider("Rotation Angle θ (°)", -180, 180, 0, 5, key="tr_rot")
+    with row1_c2:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #0D9488;">
+            <span class="op-badge" style="background:#CCFBF1; color:#0F766E;">02 · SCALING</span>
+            <div class="op-title">Resize Factors (sₓ, sᵧ)</div>
+            <div class="op-sub">Stretches or shrinks axes proportionally</div>
+        </div>
+        """, unsafe_allow_html=True)
+        sx = st.slider("Scale X (sₓ)", 0.2, 2.5, step=0.05, key="tr_sx")
+        sy = st.slider("Scale Y (sᵧ)", 0.2, 2.5, step=0.05, key="tr_sy")
+        st.latex(rf"T_{{\text{{scale}}}} = \begin{{bmatrix}} {sx:.2f} & 0 & 0 \\ 0 & {sy:.2f} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-        st.markdown("**4. Shearing (Slant)**")
-        shx = st.slider("Horizontal Shear (shₓ)", -1.0, 1.0, 0.0, 0.05, key="tr_shx")
-        shy = st.slider("Vertical Shear (shᵧ)", -1.0, 1.0, 0.0, 0.05, key="tr_shy")
+    with row1_c3:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #4F46E5;">
+            <span class="op-badge" style="background:#E0E7FF; color:#4338CA;">03 · ROTATION</span>
+            <div class="op-title">Angle Rotation (θ°)</div>
+            <div class="op-sub">Rotates image around center via cos θ & sin θ</div>
+        </div>
+        """, unsafe_allow_html=True)
+        angle_deg = st.slider("Rotation Angle θ (°)", -180, 180, step=5, key="tr_rot")
+        theta_rad = np.radians(angle_deg)
+        cos_a = float(np.cos(theta_rad))
+        sin_a = float(np.sin(theta_rad))
+        neg_sin_a = -sin_a if not np.isclose(sin_a, 0.0) else 0.0
+        st.latex(rf"T_{{\text{{rot}}}} = \begin{{bmatrix}} {cos_a:.3f} & {neg_sin_a:.3f} & 0 \\ {sin_a:.3f} & {cos_a:.3f} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-    with c_t3:
-        st.markdown("**5. Reflection (Mirror)**")
+    # Row 2: 2 Cards (Shearing, Reflection)
+    row2_c1, row2_c2 = st.columns(2)
+
+    with row2_c1:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #0284C7;">
+            <span class="op-badge" style="background:#E0F2FE; color:#0369A1;">04 · SHEARING</span>
+            <div class="op-title">Slant Distortion (shₓ, shᵧ)</div>
+            <div class="op-sub">Tilts horizontal and vertical edges linearly</div>
+        </div>
+        """, unsafe_allow_html=True)
+        sh_s1, sh_s2 = st.columns(2)
+        with sh_s1:
+            shx = st.slider("Horizontal Shear (shₓ)", -1.0, 1.0, step=0.05, key="tr_shx")
+        with sh_s2:
+            shy = st.slider("Vertical Shear (shᵧ)", -1.0, 1.0, step=0.05, key="tr_shy")
+        st.latex(rf"T_{{\text{{shear}}}} = \begin{{bmatrix}} 1 & {shx:.2f} & 0 \\ {shy:.2f} & 1 & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+
+    with row2_c2:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #7C3AED;">
+            <span class="op-badge" style="background:#EDE9FE; color:#6D28D9;">05 · REFLECTION</span>
+            <div class="op-title">Axis Mirroring (rₓ, rᵧ)</div>
+            <div class="op-sub">Flips image orientation using negative diagonal entries</div>
+        </div>
+        """, unsafe_allow_html=True)
         ref_mode = st.selectbox(
             "Reflection Axis:",
             [
@@ -1045,43 +1166,48 @@ elif st.session_state.active_page == "transform":
             ],
             key="tr_ref"
         )
+        rx, ry = 1.0, 1.0
+        if "Horizontal" in ref_mode:
+            rx = -1.0
+        elif "Vertical" in ref_mode:
+            ry = -1.0
+        elif "Both" in ref_mode:
+            rx, ry = -1.0, -1.0
+        st.latex(rf"T_{{\text{{ref}}}} = \begin{{bmatrix}} {int(rx)} & 0 & 0 \\ 0 & {int(ry)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-    rx, ry = 1.0, 1.0
-    if "Horizontal" in ref_mode:
-        rx = -1.0
-    elif "Vertical" in ref_mode:
-        ry = -1.0
-    elif "Both" in ref_mode:
-        rx, ry = -1.0, -1.0
-
-    theta_rad = np.radians(angle_deg)
-    cos_a, sin_a = np.cos(theta_rad), np.sin(theta_rad)
-
+    # Assemble 3x3 Homogeneous Matrices
     T_ref = np.array([[rx, 0.0, 0.0], [0.0, ry, 0.0], [0.0, 0.0, 1.0]])
     T_scale = np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, 1.0]])
     T_shear = np.array([[1.0, shx, 0.0], [shy, 1.0, 0.0], [0.0, 0.0, 1.0]])
     T_rot = np.array([[cos_a, -sin_a, 0.0], [sin_a, cos_a, 0.0], [0.0, 0.0, 1.0]])
     T_trans = np.array([[1.0, 0.0, float(tx)], [0.0, 1.0, float(ty)], [0.0, 0.0, 1.0]])
 
+    # Composite Matrix: T = T_trans @ T_rot @ T_shear @ T_scale @ T_ref
     T_center = T_trans @ T_rot @ T_shear @ T_scale @ T_ref
     det_T = float(np.linalg.det(T_center[:2, :2]))
 
+    # Pixel-space mapping around image center (cx, cy)
     C_to_origin = np.array([[1.0, 0.0, -cx], [0.0, 1.0, -cy], [0.0, 0.0, 1.0]])
     C_from_origin = np.array([[1.0, 0.0, cx], [0.0, 1.0, cy], [0.0, 0.0, 1.0]])
     M_pixel = C_from_origin @ T_center @ C_to_origin
 
+    # ==========================================================================
+    # SECTION 02: LIVE IMAGE PREVIEW + GEOMETRIC BASIS VECTOR GRID
+    # ==========================================================================
     st.markdown("---")
-    st.subheader("02 · Live Transformation Result & Matrix Equation")
+    st.subheader("02 · Live Image Preview & Geometric Basis Vector Effect")
 
-    img_col1, img_col2 = st.columns(2)
-    with img_col1:
-        st.markdown("**Original Image**")
+    vis_c1, vis_c2, vis_c3 = st.columns([1.15, 1.15, 1.1])
+
+    with vis_c1:
+        st.markdown("**🖼️ Original Image**")
         st.image(src_img, use_container_width=True)
+        st.caption(f"Resolution: {w} × {h} px")
 
-    with img_col2:
-        st.markdown("**Transformed Image**")
+    with vis_c2:
+        st.markdown("**✨ Transformed Image**")
         if np.isclose(det_T, 0):
-            st.error("Singular matrix detected (det = 0). Adjust scaling or shearing values so the transformation stays invertible.")
+            st.error("Singular matrix (det = 0). Increase scaling so the image stays invertible.")
         else:
             M_inv = np.linalg.inv(M_pixel)
             coeffs = (M_inv[0, 0], M_inv[0, 1], M_inv[0, 2], M_inv[1, 0], M_inv[1, 1], M_inv[1, 2])
@@ -1097,18 +1223,119 @@ elif st.session_state.active_page == "transform":
             buf = io.BytesIO()
             out_img.save(buf, format="PNG")
             st.download_button(
-                label="⬇️ Download Transformed Image (PNG)",
+                label="⬇️ Download Result (PNG)",
                 data=buf.getvalue(),
                 file_name="transformed_matrix_image.png",
-                mime="image/png"
+                mime="image/png",
+                use_container_width=True
             )
 
-    st.markdown("### 🧮 Composite 3×3 Homogeneous Transformation Matrix")
-    st.latex(
-        rf"\begin{{bmatrix}} x' \\ y' \\ 1 \end{{bmatrix}} = "
-        rf"\begin{{bmatrix}} {T_center[0,0]:.3f} & {T_center[0,1]:.3f} & {T_center[0,2]:.1f} \\ "
-        rf"{T_center[1,0]:.3f} & {T_center[1,1]:.3f} & {T_center[1,2]:.1f} \\ "
-        rf"0 & 0 & 1 \end{{bmatrix}} "
-        rf"\begin{{bmatrix}} x \\ y \\ 1 \end{{bmatrix}} "
-        rf"\quad \Longrightarrow \quad \det(T_{{2\times 2}}) = {det_T:.3f}"
-    )
+    with vis_c3:
+        st.markdown("**📐 Unit Square & Basis Vectors (î, ĵ)**")
+        L2 = T_center[:2, :2]
+        # Note: screen Y goes down, flip Y sign in Cartesian plot so rotation angle matches visual intuition
+        L_cart = np.array([[L2[0, 0], -L2[0, 1]], [-L2[1, 0], L2[1, 1]]])
+        sq_orig = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
+        sq_trans = L_cart @ sq_orig
+
+        e1_t = L_cart @ np.array([1.0, 0.0])
+        e2_t = L_cart @ np.array([0.0, 1.0])
+
+        fig_basis = go.Figure()
+        fig_basis.add_trace(go.Scatter(
+            x=sq_orig[0], y=sq_orig[1], mode="lines",
+            name="Original Unit Square",
+            line=dict(color="#94A3B8", width=2, dash="dash")
+        ))
+        fig_basis.add_trace(go.Scatter(
+            x=sq_trans[0], y=sq_trans[1], mode="lines+markers",
+            fill="toself", fillcolor="rgba(37, 99, 235, 0.14)",
+            name="Transformed Area",
+            line=dict(color="#2563EB", width=2.5),
+            marker=dict(size=5, color="#2563EB")
+        ))
+        fig_basis.add_trace(go.Scatter(
+            x=[0, e1_t[0]], y=[0, e1_t[1]], mode="lines+markers+text",
+            text=["", "î'"], textposition="top right",
+            name="Basis î' (Col 1)",
+            line=dict(color="#1D4ED8", width=4),
+            marker=dict(size=7, color="#1D4ED8")
+        ))
+        fig_basis.add_trace(go.Scatter(
+            x=[0, e2_t[0]], y=[0, e2_t[1]], mode="lines+markers+text",
+            text=["", "ĵ'"], textposition="top left",
+            name="Basis ĵ' (Col 2)",
+            line=dict(color="#0D9488", width=4),
+            marker=dict(size=7, color="#0D9488")
+        ))
+        fig_basis.update_layout(
+            paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+            font=dict(family="Inter", size=11, color="#0F172A"),
+            xaxis=dict(range=[-2.6, 2.6], zeroline=True, zerolinecolor="#CBD5E1", gridcolor="#E2E8F0"),
+            yaxis=dict(range=[-2.6, 2.6], zeroline=True, zerolinecolor="#CBD5E1", gridcolor="#E2E8F0", scaleanchor="x", scaleratio=1),
+            margin=dict(l=10, r=10, t=10, b=10),
+            height=295,
+            showlegend=True,
+            legend=dict(orientation="h", yanchor="bottom", y=-0.32, xanchor="center", x=0.5)
+        )
+        st.plotly_chart(fig_basis, use_container_width=True)
+
+    # ==========================================================================
+    # SECTION 03: COMPLETE COMPOSITE MATRIX, INVERSE MATRIX & POINT CALCULATOR
+    # ==========================================================================
+    st.markdown("---")
+    st.subheader("03 · Composite 3×3 Matrix, Determinant & Inverse Mapping")
+
+    st.markdown("""
+    <div class="matrix-box">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; font-weight:700; color:#1D4ED8; margin-bottom:0.35rem;">
+            MATRIX MULTIPLICATION CHAIN (RIGHT-TO-LEFT ORDER)
+        </div>
+        <div style="font-size:0.9rem; color:#475569;">
+            All 5 operations are combined into a single 3×3 homogeneous transformation matrix:
+            <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    m_col1, m_col2 = st.columns([1.35, 1])
+
+    with m_col1:
+        st.markdown("**Composite Transformation Equation ($T$):**")
+        st.latex(
+            rf"\begin{{bmatrix}} x' \\ y' \\ 1 \end{{bmatrix}} = "
+            rf"\begin{{bmatrix}} {T_center[0,0]:.3f} & {T_center[0,1]:.3f} & {T_center[0,2]:.1f} \\ "
+            rf"{T_center[1,0]:.3f} & {T_center[1,1]:.3f} & {T_center[1,2]:.1f} \\ "
+            rf"0 & 0 & 1 \end{{bmatrix}} "
+            rf"\begin{{bmatrix}} x \\ y \\ 1 \end{{bmatrix}}"
+        )
+
+        st.markdown("**Inverse Transformation Matrix ($T^{-1}$) for Backward Pixel Mapping:**")
+        if not np.isclose(det_T, 0):
+            T_center_inv = np.linalg.inv(T_center)
+            st.latex(
+                rf"T^{{-1}} = \begin{{bmatrix}} {T_center_inv[0,0]:.3f} & {T_center_inv[0,1]:.3f} & {T_center_inv[0,2]:.1f} \\ "
+                rf"{T_center_inv[1,0]:.3f} & {T_center_inv[1,1]:.3f} & {T_center_inv[1,2]:.1f} \\ "
+                rf"0 & 0 & 1 \end{{bmatrix}}"
+            )
+        else:
+            st.warning("Matrix is singular (det = 0), so T⁻¹ does not exist.")
+
+    with m_col2:
+        st.metric("Determinant det(T₂ₓ₂) — Area Scale Factor", f"{det_T:.3f}")
+        if det_T > 0:
+            st.info(f"Orientation preserved (det > 0). Area scales by **{abs(det_T):.2f}×**.")
+        elif det_T < 0:
+            st.warning(f"Orientation flipped by reflection (det < 0). Area scales by **{abs(det_T):.2f}×**.")
+        else:
+            st.error("Area collapsed to zero (det = 0).")
+
+        st.markdown("**🎯 Test Coordinate Mapping $(x, y) \\mapsto (x', y')$:**")
+        pt_c1, pt_c2 = st.columns(2)
+        with pt_c1:
+            px = st.number_input("Input x", value=100, step=10, key="probe_x")
+        with pt_c2:
+            py = st.number_input("Input y", value=50, step=10, key="probe_y")
+
+        pt_out = T_center @ np.array([float(px), float(py), 1.0])
+        st.success(f"Output Coordinate: **(x', y') = ({pt_out[0]:.2f}, {pt_out[1]:.2f})**")
